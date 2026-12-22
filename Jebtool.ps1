@@ -20460,7 +20460,7 @@ $tabAi.Controls.Add($pnlAiSettings)
 [void](Add-Label $pnlAiSettings "Cài đặt AI (API key riêng của bạn)" 12 10 400 $true 22)
 $script:aiProvider = Add-JebCombo $pnlAiSettings "Nhà cung cấp" 12 40 260 @("OpenAI", "Anthropic Claude", "Google Gemini", "OpenRouter", "Groq", "Ollama (máy này, không cần key)", "Tùy chỉnh (OpenAI-compatible)")
 $script:aiBaseUrl = Add-JebText $pnlAiSettings "Địa chỉ API (Base URL)" 12 90 400 "https://api.openai.com/v1"
-$script:aiModel = Add-JebCombo $pnlAiSettings "Model" 12 140 400 @("gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol") $true
+$script:aiModel = Add-JebCombo $pnlAiSettings "Model (tải từ API nhà cung cấp)" 12 140 400 @() $true
 $script:aiKey = Add-JebText $pnlAiSettings "API Key của bạn" 12 190 400 "" $true
 $script:aiUseMonitor = New-Object System.Windows.Forms.CheckBox
 $script:aiUseMonitor.Text = "Cho AI xem kết quả giám sát gần nhất khi trả lời"
@@ -20468,7 +20468,7 @@ $script:aiUseMonitor.Location = New-Object System.Drawing.Point(12, 240)
 $script:aiUseMonitor.Size = New-Object System.Drawing.Size(400, 24)
 $pnlAiSettings.Controls.Add($script:aiUseMonitor)
 $btnAiSave = Add-Button $pnlAiSettings "Lưu cài đặt" 12 272 180 36
-$btnAiTest = Add-Button $pnlAiSettings "Kiểm tra kết nối" 208 272 180 36
+$btnAiTest = Add-Button $pnlAiSettings "Tải model từ API" 208 272 180 36
 $btnAiBack = Add-Button $pnlAiSettings "Quay lại chat" 12 316 180 34
 [void](Add-JebHint $pnlAiSettings "Key chỉ lưu mã hóa DPAPI trong hồ sơ Windows của bạn tại %APPDATA%\Jebtool, không gửi đi đâu ngoài nhà cung cấp AI bạn chọn. Ollama chạy ngay trên máy, không cần key và không tốn phí." 12 358 400 52)
 
@@ -20509,6 +20509,13 @@ $script:mcpResult.Multiline = $true
 $script:mcpResult.ReadOnly = $true
 $script:mcpResult.ScrollBars = "Both"
 $pnlMcp.Controls.Add($script:mcpResult)
+[void](Add-Label $pnlMcp "Jev (TypeSafe) · jev-latest · gác cổng MCP" 12 620 400 $true 18)
+[void](Add-JebHint $pnlMcp "Trước khi chạy tool MCP, Jev đánh giá: cho chạy, hỏi bạn, hoặc chặn. Xóa/ghi file/chạy lệnh luôn hỏi bạn. Jev lỗi/hết thời gian chờ thì hỏi bạn, không tự cho chạy. Jev không phải model chat." 12 640 400 40)
+$script:jevKey = Add-JebText $pnlMcp "Key Jev (TypeSafe)" 12 684 260 "" $true
+$btnJevSave = Add-Button $pnlMcp "Lưu key Jev" 284 703 128 32
+$btnJevCheck = Add-Button $pnlMcp "Kiểm tra API Key" 12 742 180 34
+$btnJevAsk = Add-Button $pnlMcp "Hỏi Jev đánh giá tool" 208 742 180 34
+$script:jevStatus = Add-JebHint $pnlMcp "" 12 782 400 36
 
 function Show-JebAiPanel {
     param([string]$Which)
@@ -20573,16 +20580,16 @@ function Set-JebAiModels {
     param([string[]]$Models)
     $script:aiModel.Items.Clear(); $script:aiModelQuick.Items.Clear()
     foreach ($m in $Models) { [void]$script:aiModel.Items.Add($m); [void]$script:aiModelQuick.Items.Add($m) }
-    if ($Models.Count -gt 0) { $script:aiModel.Text = $Models[0]; $script:aiModelQuick.Text = $Models[0] }
+    if ($Models.Count -gt 0) { $script:aiModel.Text = $Models[0]; $script:aiModelQuick.Text = $Models[0] } else { $script:aiModel.Text = ""; $script:aiModelQuick.Text = "" }
 }
 $script:aiProvider.Add_SelectedIndexChanged({
     switch ($script:aiProvider.SelectedIndex) {
-        0 { $script:aiBaseUrl.Text = "https://api.openai.com/v1"; Set-JebAiModels @("gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol") }
-        1 { $script:aiBaseUrl.Text = "https://api.anthropic.com/v1"; Set-JebAiModels @("claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-haiku-5-5") }
-        2 { $script:aiBaseUrl.Text = "https://generativelanguage.googleapis.com/v1beta/openai"; Set-JebAiModels @("gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen") }
-        3 { $script:aiBaseUrl.Text = "https://openrouter.ai/api/v1"; Set-JebAiModels @("openai/gpt-6.3-astra", "anthropic/claude-opus-5.6", "google/gemini-4-carbon", "openai/gpt-oss-120b") }
-        4 { $script:aiBaseUrl.Text = "https://api.groq.com/openai/v1"; Set-JebAiModels @("openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b") }
-        5 { $script:aiBaseUrl.Text = "http://localhost:11434/v1"; Set-JebAiModels @("gpt-oss:20b", "qwen3", "llama3.1") }
+        0 { $script:aiBaseUrl.Text = "https://api.openai.com/v1"; Set-JebAiModels @() }
+        1 { $script:aiBaseUrl.Text = "https://api.anthropic.com/v1"; Set-JebAiModels @() }
+        2 { $script:aiBaseUrl.Text = "https://generativelanguage.googleapis.com/v1beta/openai"; Set-JebAiModels @() }
+        3 { $script:aiBaseUrl.Text = "https://openrouter.ai/api/v1"; Set-JebAiModels @() }
+        4 { $script:aiBaseUrl.Text = "https://api.groq.com/openai/v1"; Set-JebAiModels @() }
+        5 { $script:aiBaseUrl.Text = "http://localhost:11434/v1"; Set-JebAiModels @() }
     }
 })
 $btnAiNew.Add_Click({
@@ -20603,11 +20610,19 @@ $btnAiSave.Add_Click({ Invoke-JebRead "Lưu cài đặt AI" { Save-JebAiSettings
 $btnAiTest.Add_Click({
     Invoke-JebRead "Kiểm tra kết nối AI" {
         $headers = @{}
-        if ($script:aiKey.Text) { $headers["Authorization"] = "Bearer " + $script:aiKey.Text }
-        $r = Invoke-RestMethod -Method Get -Uri ($script:aiBaseUrl.Text.Trim().TrimEnd('/') + "/models") -Headers $headers -TimeoutSec 30 -ErrorAction Stop
-        $count = @($r.data).Count
-        Write-Log "Kết nối AI tốt: $($script:aiProvider.Text) trả về $count model." "Green"
-        Show-Msg "Kết nối AI tốt. Nhà cung cấp trả về $count model." "Jebtool AI"
+        $modelsUrl = $script:aiBaseUrl.Text.Trim().TrimEnd('/') + "/models"
+        if ($script:aiBaseUrl.Text -like "*api.anthropic.com*") {
+            $headers["x-api-key"] = $script:aiKey.Text
+            $headers["anthropic-version"] = "2023-06-01"
+        } elseif ($script:aiKey.Text) { $headers["Authorization"] = "Bearer " + $script:aiKey.Text }
+        $r = Invoke-RestMethod -Method Get -Uri $modelsUrl -Headers $headers -TimeoutSec 30 -ErrorAction Stop
+        $ids = @($r.data | ForEach-Object { [string]$_.id } | Where-Object { $_ } | Sort-Object)
+        if ($ids.Count -eq 0) { throw "Nhà cung cấp không trả model nào cho key này." }
+        $current = $script:aiModel.Text.Trim()
+        Set-JebAiModels $ids
+        if ($ids -contains $current) { $script:aiModel.Text = $current; $script:aiModelQuick.Text = $current }
+        Write-Log "Đã tải $($ids.Count) model từ $($script:aiProvider.Text)." "Green"
+        Show-Msg "Đã tải $($ids.Count) model mới nhất từ $($script:aiProvider.Text). Chọn model trong danh sách." "Jebtool AI"
     }
 })
 function Send-JebAiMessage {
@@ -20657,6 +20672,98 @@ $script:aiInput.Add_KeyDown({
     if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Enter) {
         $e.SuppressKeyPress = $true
         Send-JebAiMessage
+    }
+})
+
+
+# --- Jev (TypeSafe) gate cho MCP: jev-latest, khong phai model chat ---
+$script:JevKeyFile = Join-Path $script:AiDir "jev-key.dpapi.txt"
+function Get-JebJevKey {
+    if ($script:jevKey.Text.Trim()) { return $script:jevKey.Text.Trim() }
+    if (Test-Path $script:JevKeyFile) {
+        try {
+            $secure = ConvertTo-SecureString (Get-Content -Path $script:JevKeyFile -Raw -Encoding UTF8).Trim()
+            return (New-Object System.Net.NetworkCredential("", $secure)).Password
+        } catch { return "" }
+    }
+    return ""
+}
+function Test-JebJevKey {
+    param([string]$Key)
+    if (-not $Key) { return "invalid" }
+    try {
+        $null = Invoke-RestMethod -Method Get -Uri "https://api.typesafe.ai/v1/models" `
+            -Headers @{ Authorization = "Bearer $Key" } -TimeoutSec 8 -ErrorAction Stop
+        return "valid"
+    } catch {
+        $status = 0
+        if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
+        if ($status -eq 401 -or $status -eq 403) { return "invalid" }
+        return "network: $($_.Exception.Message)"
+    }
+}
+function Invoke-JebJevGate {
+    param([string]$ToolName, [string]$ArgsJson)
+    $haystack = ("$ToolName $ArgsJson").ToLower()
+    foreach ($word in @("delete","remove","erase","wipe","destroy","write_file","edit_file","create_file","overwrite","exec","run_command","shell","powershell","cmd.exe","spawn","kill")) {
+        if ($haystack.Contains($word)) { return "ask" }
+    }
+    $key = Get-JebJevKey
+    if (-not $key) { return "ask" }
+    try {
+        $argsObj = $null
+        try { $argsObj = $ArgsJson | ConvertFrom-Json -ErrorAction Stop } catch { $argsObj = $ArgsJson }
+        $body = @{
+            model = "jev-latest"
+            state = @{ pending_mcp_tool_call = @{ tool = $ToolName; arguments = $argsObj } }
+            questions = @{ gate = @{
+                type = "choice"
+                instructions = "Should this pending MCP tool call be allowed to run automatically, require the user's confirmation first, or be blocked? Block destructive or credential-leaking calls. Ask when it changes state or risk is unclear. Allow only clearly read-only harmless calls."
+                criteria = @{
+                    allow = "Read-only and harmless; safe to run without asking."
+                    ask = "Changes state or risk unclear; user must confirm first."
+                    block = "Destructive, leaks credentials, or malicious; must not run."
+                }
+            } }
+        } | ConvertTo-Json -Depth 8
+        $r = Invoke-RestMethod -Method Post -Uri "https://api.typesafe.ai/v1/systemone" `
+            -Headers @{ Authorization = "Bearer $key"; "Content-Type" = "application/json" } `
+            -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 8 -ErrorAction Stop
+        $choice = [string]$r.answers.gate.choice
+        $confidence = [double]$r.answers.gate.confidence
+        if ($choice -eq "allow" -and $confidence -lt 0.5) { return "ask" }
+        if ($choice -in @("allow","ask","block")) { return $choice }
+        return "ask"
+    } catch {
+        return "ask"
+    }
+}
+$btnJevSave.Add_Click({
+    Invoke-JebRead "Lưu key Jev" {
+        if (-not $script:jevKey.Text.Trim()) { throw "Nhập key Jev trước khi lưu." }
+        $enc = ConvertFrom-SecureString (ConvertTo-SecureString $script:jevKey.Text.Trim() -AsPlainText -Force)
+        Set-Content -Path $script:JevKeyFile -Encoding UTF8 -Value $enc
+        $script:jevStatus.Text = "Đã lưu key Jev mã hóa DPAPI trên máy này."
+        Write-Log "Đã lưu key Jev (DPAPI). Key không ghi vào nhật ký." "Green"
+    }
+})
+$btnJevCheck.Add_Click({
+    Invoke-JebRead "Kiểm tra API Key Jev" {
+        $result = Test-JebJevKey (Get-JebJevKey)
+        if ($result -eq "valid") { $script:jevStatus.Text = "Key Jev đúng. Jev (jev-latest) sẵn sàng gác cổng MCP." }
+        elseif ($result -eq "invalid") { $script:jevStatus.Text = "Key Jev sai. Kiểm tra lại key TypeSafe." }
+        else { $script:jevStatus.Text = "Lỗi mạng khi kiểm tra key Jev: $($result.Substring(9))" }
+        Write-Log "Kiểm tra key Jev: $($script:jevStatus.Text)" "Green"
+    }
+})
+$btnJevAsk.Add_Click({
+    Invoke-JebRead "Hỏi Jev đánh giá" {
+        if ($script:mcpToolList.SelectedIndex -lt 0) { throw "Hãy chọn 1 công cụ MCP trước." }
+        $tool = $script:McpTools[$script:mcpToolList.SelectedIndex]
+        $decision = Invoke-JebJevGate $tool.name $script:mcpArgs.Text
+        $label = @{ allow = "CHO CHẠY"; ask = "HỎI NGƯỜI DÙNG"; block = "CHẶN" }[$decision]
+        $script:jevStatus.Text = "Jev đánh giá '$($tool.name)': $label"
+        Write-Log "Jev đánh giá MCP '$($tool.name)': $label" "Green"
     }
 })
 
@@ -20797,7 +20904,15 @@ $btnMcpCall.Add_Click({
         if ($script:mcpToolList.SelectedIndex -lt 0) { throw "Hãy chọn 1 công cụ trong danh sách." }
         $tool = $script:McpTools[$script:mcpToolList.SelectedIndex]
         $argsObj = $script:mcpArgs.Text | ConvertFrom-Json -ErrorAction Stop
-        if (-not (Confirm-Msg "Gọi công cụ MCP '$($tool.name)' với tham số:`r`n$($script:mcpArgs.Text)`r`n`r`nCông cụ MCP có thể đọc/sửa dữ liệu thật. Tiếp tục?" "Xác nhận gọi MCP" "Warning")) { return }
+        $jevDecision = Invoke-JebJevGate $tool.name $script:mcpArgs.Text
+        if ($jevDecision -eq "block") {
+            $script:mcpResult.Text = "Jev đã CHẶN công cụ MCP '$($tool.name)'. Không chạy."
+            Write-Log "Jev chặn MCP '$($tool.name)'." "Red"
+            return
+        }
+        if ($jevDecision -eq "ask") {
+            if (-not (Confirm-Msg "Jev yêu cầu xác nhận trước khi chạy công cụ MCP '$($tool.name)' với tham số:`r`n$($script:mcpArgs.Text)`r`n`r`nCông cụ MCP có thể đọc/sửa dữ liệu thật. Tiếp tục?" "Xác nhận gọi MCP" "Warning")) { return }
+        }
         Send-JebMcp @{ jsonrpc = "2.0"; id = 3; method = "tools/call"; params = @{ name = $tool.name; arguments = $argsObj } }
         $resp = Read-JebMcpResponse -Id 3 -TimeoutMs 60000
         if ($resp.error) { throw "MCP báo lỗi: $($resp.error.message)" }
