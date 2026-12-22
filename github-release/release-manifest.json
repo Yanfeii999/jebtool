@@ -1,0 +1,12 @@
+﻿{
+    "rsa_signature_b64":  "R9XVweXt8lN083Pa2b8wOggy4KTlPgcGJ1npfLS+mUDa4siYd5PxpJ0dufgjtipgGJJt6t2rFxnqgYoCS7tNL5KjJhikY1KX9RHe9So1ncJ8EfBOG8CY9fAI/ZWYgf0y5TcRBmh/mIuGChpINyrgzNepH/tFsuqZ9Q2lM6dbPD0RfLEwuAUmnKfAduh1fY80YCsXMoBJzuW258T0a9/++2i5XAZR/4fgihXT0AhGthoPxKZx1tB9z9gUhMvpXV/UlHA1mY3l0Zerqgy4Tu61/PAN4sa4o8i+pobAbgJOjAZGmK+dPWOto1Jf/RyIakr8DGPuitT8vBk2sw9qCj+F9rrHm8LAR1VDj9yzqAMcYEpSs1ZziKCeK+YvkKb7lkVURFMuxoXa93elYNi+Ms8Mbp1+jkWUEnZt8EQnlzbkSao0xs+N+ha1fi3CgVJlFRklM/V0TLwbbvmYeUw+hUkLuDlwO4x2X1i+CX9CqSnWQrTInWqWbZ9cdQY1RFA7LayV",
+    "manifest":  {
+                     "script_sha256":  "d3718be2d7aa60472d062c8786aa05007ee760e22d7041905aec1f81887fe238",
+                     "version":  "2.3.2",
+                     "payload_sha256":  "e6bf62fe642317f62e1cb8d6b5b1a04cf3bd64684ce27a46a5f5e65612254104",
+                     "payload_version":  2321,
+                     "exe_sha256":  "250f9551e0137c96f87156fd0ae99951b52bc3d5bf4c22fe9e7c6b023df41644",
+                     "exe_name":  "Jebtool-v2.3.2-RC2.exe",
+                     "updated_at":  "2026-12-22T03:41:10Z"
+                 }
+}
