@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
     Jebtool - Tạo OU và Group Policy (GPO) bằng giao diện
     Chạy trên máy Windows đã tham gia domain, có cài RSAT.
@@ -20458,9 +20458,9 @@ $pnlAiSettings.Visible = $false
 $pnlAiSettings.AutoScroll = $true
 $tabAi.Controls.Add($pnlAiSettings)
 [void](Add-Label $pnlAiSettings "Cài đặt AI (API key riêng của bạn)" 12 10 400 $true 22)
-$script:aiProvider = Add-JebCombo $pnlAiSettings "Nhà cung cấp" 12 40 260 @("OpenAI", "OpenRouter", "Groq", "Google Gemini", "Ollama (máy này, không cần key)", "Tùy chỉnh (OpenAI-compatible)")
+$script:aiProvider = Add-JebCombo $pnlAiSettings "Nhà cung cấp" 12 40 260 @("OpenAI", "Anthropic Claude", "Google Gemini", "OpenRouter", "Groq", "Ollama (máy này, không cần key)", "Tùy chỉnh (OpenAI-compatible)")
 $script:aiBaseUrl = Add-JebText $pnlAiSettings "Địa chỉ API (Base URL)" 12 90 400 "https://api.openai.com/v1"
-$script:aiModel = Add-JebCombo $pnlAiSettings "Model" 12 140 400 @("gpt-4o-mini", "gpt-4o") $true
+$script:aiModel = Add-JebCombo $pnlAiSettings "Model" 12 140 400 @("gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol") $true
 $script:aiKey = Add-JebText $pnlAiSettings "API Key của bạn" 12 190 400 "" $true
 $script:aiUseMonitor = New-Object System.Windows.Forms.CheckBox
 $script:aiUseMonitor.Text = "Cho AI xem kết quả giám sát gần nhất khi trả lời"
@@ -20481,27 +20481,29 @@ $pnlMcp.AutoScroll = $true
 $tabAi.Controls.Add($pnlMcp)
 [void](Add-Label $pnlMcp "MCP - Kết nối công cụ cho AI" 12 10 400 $true 22)
 [void](Add-JebHint $pnlMcp "MCP Server là chương trình ngoài cung cấp thêm công cụ cho AI. Khai báo trong cấu hình dưới đây, bấm Kết nối để xem danh sách công cụ, chọn công cụ, nhập tham số JSON rồi Gọi." 12 34 400 40)
-$script:mcpServerName = Add-JebCombo $pnlMcp "MCP Server" 12 78 220 @("filesystem") $true
-$btnMcpConnect = Add-Button $pnlMcp "Kết nối + Liệt kê công cụ" 248 97 164 34
-[void](Add-Label $pnlMcp "Cấu hình MCP (JSON)" 12 140 400 $true 18)
+$script:mcpPreset = Add-JebCombo $pnlMcp "Thêm MCP Server có sẵn (chuẩn quản trị server)" 12 78 260 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time", "playwright", "everything")
+$btnMcpAddPreset = Add-Button $pnlMcp "Thêm vào cấu hình" 284 97 128 34
+$script:mcpServerName = Add-JebCombo $pnlMcp "MCP Server đang chọn" 12 138 220 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time") $true
+$btnMcpConnect = Add-Button $pnlMcp "Kết nối + Liệt kê công cụ" 248 157 164 34
+[void](Add-Label $pnlMcp "Cấu hình MCP (JSON)" 12 200 400 $true 18)
 $script:mcpConfigBox = New-Object System.Windows.Forms.TextBox
-$script:mcpConfigBox.Location = New-Object System.Drawing.Point(12, 160)
-$script:mcpConfigBox.Size = New-Object System.Drawing.Size(400, 110)
+$script:mcpConfigBox.Location = New-Object System.Drawing.Point(12, 220)
+$script:mcpConfigBox.Size = New-Object System.Drawing.Size(400, 96)
 $script:mcpConfigBox.Multiline = $true
 $script:mcpConfigBox.ScrollBars = "Both"
 $script:mcpConfigBox.Font = New-Object System.Drawing.Font("Consolas", 8.5)
 $pnlMcp.Controls.Add($script:mcpConfigBox)
-$btnMcpSave = Add-Button $pnlMcp "Lưu cấu hình MCP" 12 276 180 32
-$btnMcpBack = Add-Button $pnlMcp "Quay lại chat" 208 276 160 32
-[void](Add-Label $pnlMcp "Công cụ MCP Server cung cấp" 12 316 400 $true 18)
+$btnMcpSave = Add-Button $pnlMcp "Lưu cấu hình MCP" 12 322 180 32
+$btnMcpBack = Add-Button $pnlMcp "Quay lại chat" 208 322 160 32
+[void](Add-Label $pnlMcp "Công cụ MCP Server cung cấp" 12 360 400 $true 18)
 $script:mcpToolList = New-Object System.Windows.Forms.ListBox
-$script:mcpToolList.Location = New-Object System.Drawing.Point(12, 336)
-$script:mcpToolList.Size = New-Object System.Drawing.Size(400, 70)
+$script:mcpToolList.Location = New-Object System.Drawing.Point(12, 380)
+$script:mcpToolList.Size = New-Object System.Drawing.Size(400, 56)
 $pnlMcp.Controls.Add($script:mcpToolList)
-$script:mcpArgs = Add-JebText $pnlMcp "Tham số JSON (vd: {""path"":""C:\\Data""})" 12 412 260 "{}"
-$btnMcpCall = Add-Button $pnlMcp "Gọi công cụ" 288 431 124 34
+$script:mcpArgs = Add-JebText $pnlMcp "Tham số JSON (vd: {""path"":""C:\\Data""})" 12 442 260 "{}"
+$btnMcpCall = Add-Button $pnlMcp "Gọi công cụ" 288 461 124 34
 $script:mcpResult = New-Object System.Windows.Forms.TextBox
-$script:mcpResult.Location = New-Object System.Drawing.Point(12, 468)
+$script:mcpResult.Location = New-Object System.Drawing.Point(12, 502)
 $script:mcpResult.Size = New-Object System.Drawing.Size(400, 110)
 $script:mcpResult.Multiline = $true
 $script:mcpResult.ReadOnly = $true
@@ -20567,15 +20569,21 @@ function Load-JebAiSettings {
         $script:aiUseMonitor.Checked = [bool]$obj.useMonitor
     } catch { Write-Log "[CẢNH BÁO] Không đọc được cài đặt AI đã lưu." "DarkOrange" }
 }
+function Set-JebAiModels {
+    param([string[]]$Models)
+    $script:aiModel.Items.Clear(); $script:aiModelQuick.Items.Clear()
+    foreach ($m in $Models) { [void]$script:aiModel.Items.Add($m); [void]$script:aiModelQuick.Items.Add($m) }
+    if ($Models.Count -gt 0) { $script:aiModel.Text = $Models[0]; $script:aiModelQuick.Text = $Models[0] }
+}
 $script:aiProvider.Add_SelectedIndexChanged({
     switch ($script:aiProvider.SelectedIndex) {
-        0 { $script:aiBaseUrl.Text = "https://api.openai.com/v1"; $script:aiModel.Text = "gpt-4o-mini" }
-        1 { $script:aiBaseUrl.Text = "https://openrouter.ai/api/v1"; $script:aiModel.Text = "openai/gpt-4o-mini" }
-        2 { $script:aiBaseUrl.Text = "https://api.groq.com/openai/v1"; $script:aiModel.Text = "llama-3.3-70b-versatile" }
-        3 { $script:aiBaseUrl.Text = "https://generativelanguage.googleapis.com/v1beta/openai"; $script:aiModel.Text = "gemini-2.0-flash" }
-        4 { $script:aiBaseUrl.Text = "http://localhost:11434/v1"; $script:aiModel.Text = "llama3.1" }
+        0 { $script:aiBaseUrl.Text = "https://api.openai.com/v1"; Set-JebAiModels @("gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol") }
+        1 { $script:aiBaseUrl.Text = "https://api.anthropic.com/v1"; Set-JebAiModels @("claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-haiku-5-5") }
+        2 { $script:aiBaseUrl.Text = "https://generativelanguage.googleapis.com/v1beta/openai"; Set-JebAiModels @("gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen") }
+        3 { $script:aiBaseUrl.Text = "https://openrouter.ai/api/v1"; Set-JebAiModels @("openai/gpt-6.3-astra", "anthropic/claude-opus-5.6", "google/gemini-4-carbon", "openai/gpt-oss-120b") }
+        4 { $script:aiBaseUrl.Text = "https://api.groq.com/openai/v1"; Set-JebAiModels @("openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b") }
+        5 { $script:aiBaseUrl.Text = "http://localhost:11434/v1"; Set-JebAiModels @("gpt-oss:20b", "qwen3", "llama3.1") }
     }
-    $script:aiModelQuick.Text = $script:aiModel.Text
 })
 $btnAiNew.Add_Click({
     $script:AiHistory.Clear()
@@ -20607,7 +20615,7 @@ function Send-JebAiMessage {
     if (-not $text) { return }
     $model = $script:aiModelQuick.Text.Trim()
     if (-not $model) { $model = $script:aiModel.Text.Trim() }
-    $isOllama = ($script:aiProvider.SelectedIndex -eq 4)
+    $isOllama = ($script:aiProvider.SelectedIndex -eq 5)
     if (-not $script:aiKey.Text -and -not $isOllama) {
         Show-Msg "Bạn chưa nhập API key.`r`n`r`nBấm 'Cài đặt AI', chọn nhà cung cấp, dán API key của bạn rồi Lưu. Hoặc chọn Ollama để chạy AI ngay trên máy, không cần key." "Jebtool AI" "Information"
         Show-JebAiPanel "settings"
@@ -20659,14 +20667,61 @@ if (Test-Path $script:McpConfigFile) {
     $script:mcpConfigBox.Text = @'
 {
   "mcpServers": {
-    "filesystem": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:\\Data"]
-    }
+    "filesystem": { "command": "cmd", "args": ["/c", "npx", "-y", "@modelcontextprotocol/server-filesystem", "C:\\Users\\ADMIN\\Documents\\AD-Tool"] },
+    "git": { "command": "uvx", "args": ["mcp-server-git", "--repository", "C:\\Users\\ADMIN\\Documents\\AD-Tool"] },
+    "fetch": { "command": "uvx", "args": ["mcp-server-fetch"] },
+    "memory": { "command": "cmd", "args": ["/c", "npx", "-y", "@modelcontextprotocol/server-memory"] },
+    "sequential-thinking": { "command": "cmd", "args": ["/c", "npx", "-y", "@modelcontextprotocol/server-sequential-thinking"] },
+    "time": { "command": "uvx", "args": ["mcp-server-time", "--local-timezone", "Asia/Bangkok"] }
   }
 }
 '@
 }
+
+# Thu vien MCP Server chuan cho quan tri server (preset co san, bam la them)
+$script:JebMcpPresets = [ordered]@{
+    "filesystem" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-filesystem", "C:\Users\ADMIN\Documents\AD-Tool") }
+    "git" = @{ command = "uvx"; args = @("mcp-server-git", "--repository", "C:\Users\ADMIN\Documents\AD-Tool") }
+    "fetch" = @{ command = "uvx"; args = @("mcp-server-fetch") }
+    "memory" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-memory") }
+    "sequential-thinking" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-sequential-thinking") }
+    "time" = @{ command = "uvx"; args = @("mcp-server-time", "--local-timezone", "Asia/Bangkok") }
+    "playwright" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@playwright/mcp@latest") }
+    "everything" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-everything") }
+}
+function Update-JebMcpServerList {
+    try {
+        $cfg = $script:mcpConfigBox.Text | ConvertFrom-Json -ErrorAction Stop
+        $names = @($cfg.mcpServers.PSObject.Properties.Name)
+        $current = $script:mcpServerName.Text
+        $script:mcpServerName.Items.Clear()
+        foreach ($n in $names) { [void]$script:mcpServerName.Items.Add($n) }
+        if ($names -contains $current) { $script:mcpServerName.Text = $current }
+        elseif ($names.Count -gt 0) { $script:mcpServerName.Text = $names[0] }
+    } catch { }
+}
+$btnMcpAddPreset.Add_Click({
+    Invoke-JebRead "Thêm MCP Server có sẵn" {
+        $name = $script:mcpPreset.Text.Trim()
+        if (-not $script:JebMcpPresets.Contains($name)) { throw "Hãy chọn 1 MCP Server trong danh sách có sẵn." }
+        try { $cfg = $script:mcpConfigBox.Text | ConvertFrom-Json -ErrorAction Stop }
+        catch { $cfg = [pscustomobject]@{ mcpServers = [pscustomobject]@{} } }
+        if ($null -eq $cfg.mcpServers) { $cfg | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([pscustomobject]@{}) }
+        $preset = $script:JebMcpPresets[$name]
+        $entry = [pscustomobject]@{ command = $preset.command; args = @($preset.args) }
+        if ($cfg.mcpServers.PSObject.Properties.Name -contains $name) {
+            $cfg.mcpServers.$name = $entry
+        } else {
+            $cfg.mcpServers | Add-Member -NotePropertyName $name -NotePropertyValue $entry
+        }
+        $script:mcpConfigBox.Text = $cfg | ConvertTo-Json -Depth 6
+        Update-JebMcpServerList
+        $script:mcpServerName.Text = $name
+        Write-Log "Đã thêm MCP Server '$name' vào cấu hình. Bấm Lưu cấu hình MCP rồi Kết nối." "Green"
+    }
+})
+
+Update-JebMcpServerList
 $btnMcpSave.Add_Click({
     Invoke-JebRead "Lưu cấu hình MCP" {
         $null = $script:mcpConfigBox.Text | ConvertFrom-Json -ErrorAction Stop
