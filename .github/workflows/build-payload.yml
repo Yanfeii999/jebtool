@@ -31,9 +31,6 @@ jobs:
           JEB_RSA_PRIV_XML: ${{ secrets.JEB_RSA_PRIV_XML }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if (-not $env:JEB_RSA_PRIV_XML) {
-            throw "Thieu GitHub Secret JEB_RSA_PRIV_XML (Settings > Secrets and variables > Actions)."
-          }
           powershell -ExecutionPolicy Bypass -File "github-release\build-remote.ps1" -ExeName 'Jebtool-v2.3.2-RC2.exe' -PayloadVersion 2321
           if ($LASTEXITCODE -ne 0) { throw "build-remote.ps1 that bai (exit $LASTEXITCODE)." }
           foreach ($f in @('jebtool.bin', 'Jebtool-Release\Jebtool-v2.3.2-RC2.exe', 'github-release\release-manifest.json')) {
