@@ -20457,19 +20457,20 @@ $pnlAiSettings.BorderStyle = "FixedSingle"
 $pnlAiSettings.Visible = $false
 $pnlAiSettings.AutoScroll = $true
 $tabAi.Controls.Add($pnlAiSettings)
-[void](Add-Label $pnlAiSettings "Cài đặt AI (API key riêng của bạn)" 12 10 400 $true 22)
-$script:aiProvider = Add-JebCombo $pnlAiSettings "Nhà cung cấp" 12 40 260 @("OpenAI", "Anthropic Claude", "Google Gemini", "OpenRouter", "Groq", "Ollama (máy này, không cần key)", "Tùy chỉnh (OpenAI-compatible)")
-$script:aiBaseUrl = Add-JebText $pnlAiSettings "Địa chỉ API (Base URL)" 12 90 400 "https://api.openai.com/v1"
-$script:aiModel = Add-JebCombo $pnlAiSettings "Model (tải từ API nhà cung cấp)" 12 140 400 @() $true
-$script:aiKey = Add-JebText $pnlAiSettings "API Key của bạn" 12 190 400 "" $true
+[void](Add-Label $pnlAiSettings "Cài đặt AI" 12 10 400 $true 22)
+$script:aiProvider = Add-JebCombo $pnlAiSettings "Nhà cung cấp" 12 40 260 @("OpenAI", "DeepSeek", "Gemini (AI Studio)", "Groq", "Grok", "NVIDIA NIM", "Claude (Anthropic)", "OpenRouter", "ZenMux", "Z.AI (GLM)", "Mistral", "Cloudflare Workers AI", "Ollama (máy này, không cần key)", "Tùy chỉnh (OpenAI-compatible)")
+$script:aiBaseUrl = Add-JebText $pnlAiSettings "Endpoint" 12 90 400 "https://api.openai.com/v1/chat/completions"
+$script:aiModel = Add-JebCombo $pnlAiSettings "Model" 12 140 400 @("gpt-6.3-astra","gpt-6.2-astra","gpt-6.2-sol","gpt-6.1-sol","gpt-6.1-terra","gpt-6-astra","gpt-6-luna","gpt-5.6-sol","gpt-5.6-terra","gpt-5.6-luna","gpt-5.5","gpt-5.5-pro") $true
+$script:aiKey = Add-JebText $pnlAiSettings "API Key" 12 190 400 "" $true
 $script:aiUseMonitor = New-Object System.Windows.Forms.CheckBox
 $script:aiUseMonitor.Text = "Cho AI xem kết quả giám sát gần nhất khi trả lời"
 $script:aiUseMonitor.Location = New-Object System.Drawing.Point(12, 240)
 $script:aiUseMonitor.Size = New-Object System.Drawing.Size(400, 24)
 $pnlAiSettings.Controls.Add($script:aiUseMonitor)
-$btnAiSave = Add-Button $pnlAiSettings "Lưu cài đặt" 12 272 180 36
-$btnAiTest = Add-Button $pnlAiSettings "Tải model từ API" 208 272 180 36
-$btnAiBack = Add-Button $pnlAiSettings "Quay lại chat" 12 316 180 34
+$btnAiSave = Add-Button $pnlAiSettings "Lưu model + key" 12 272 180 36
+$btnAiTest = Add-Button $pnlAiSettings "Tải model mới" 208 272 180 36
+$btnAiCheckKey = Add-Button $pnlAiSettings "Kiểm tra API Key" 12 316 180 34
+$btnAiBack = Add-Button $pnlAiSettings "Quay lại chat" 208 316 180 34
 [void](Add-JebHint $pnlAiSettings "Key chỉ lưu mã hóa DPAPI trong hồ sơ Windows của bạn tại %APPDATA%\Jebtool, không gửi đi đâu ngoài nhà cung cấp AI bạn chọn. Ollama chạy ngay trên máy, không cần key và không tốn phí." 12 358 400 52)
 
 $pnlMcp = New-Object System.Windows.Forms.Panel
@@ -20480,42 +20481,55 @@ $pnlMcp.Visible = $false
 $pnlMcp.AutoScroll = $true
 $tabAi.Controls.Add($pnlMcp)
 [void](Add-Label $pnlMcp "MCP - Kết nối công cụ cho AI" 12 10 400 $true 22)
-[void](Add-JebHint $pnlMcp "MCP Server là chương trình ngoài cung cấp thêm công cụ cho AI. Khai báo trong cấu hình dưới đây, bấm Kết nối để xem danh sách công cụ, chọn công cụ, nhập tham số JSON rồi Gọi." 12 34 400 40)
-$script:mcpPreset = Add-JebCombo $pnlMcp "Thêm MCP Server có sẵn (chuẩn quản trị server)" 12 78 260 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time", "playwright", "everything")
-$btnMcpAddPreset = Add-Button $pnlMcp "Thêm vào cấu hình" 284 97 128 34
-$script:mcpServerName = Add-JebCombo $pnlMcp "MCP Server đang chọn" 12 138 220 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time") $true
-$btnMcpConnect = Add-Button $pnlMcp "Kết nối + Liệt kê công cụ" 248 157 164 34
-[void](Add-Label $pnlMcp "Cấu hình MCP (JSON)" 12 200 400 $true 18)
+[void](Add-Label $pnlMcp "Jev (TypeSafe) · jev-latest · gác cổng MCP" 12 34 400 $true 18)
+[void](Add-JebHint $pnlMcp "Trước khi chạy tool MCP, Jev đánh giá: cho chạy, hỏi bạn, hoặc chặn. Xóa/ghi file/chạy lệnh luôn hỏi bạn. Jev lỗi thì hỏi bạn, không tự cho chạy." 12 54 400 36)
+$script:jevKey = Add-JebText $pnlMcp "Key Jev (TypeSafe)" 12 94 260 "" $true
+$btnJevSave = Add-Button $pnlMcp "Lưu key Jev" 284 113 128 32
+$btnJevCheck = Add-Button $pnlMcp "Kiểm tra API Key" 12 152 180 34
+$btnJevAsk = Add-Button $pnlMcp "Hỏi Jev đánh giá tool" 208 152 180 34
+$script:jevStatus = Add-JebHint $pnlMcp "" 12 192 400 36
+
+[void](Add-Label $pnlMcp "MCP tích hợp · cấu hình cho từng Agent" 12 232 400 $true 18)
+$script:mcpAgent = Add-JebCombo $pnlMcp "Agent" 12 252 180 @("Codex", "Cursor", "Gemini CLI", "VS Code", "Claude Desktop", "Claude Code", "Antigravity")
+$btnMcpCopyConfig = Add-Button $pnlMcp "Sao chép cấu hình" 208 271 180 32
+$script:mcpAgentConfig = New-Object System.Windows.Forms.TextBox
+$script:mcpAgentConfig.Location = New-Object System.Drawing.Point(12, 312)
+$script:mcpAgentConfig.Size = New-Object System.Drawing.Size(400, 64)
+$script:mcpAgentConfig.Multiline = $true
+$script:mcpAgentConfig.ScrollBars = "Both"
+$script:mcpAgentConfig.Font = New-Object System.Drawing.Font("Consolas", 8.5)
+$pnlMcp.Controls.Add($script:mcpAgentConfig)
+$script:mcpAgentLocation = Add-JebHint $pnlMcp "" 12 382 400 30
+
+$script:mcpPreset = Add-JebCombo $pnlMcp "Thêm MCP Server có sẵn (chuẩn quản trị server)" 12 438 260 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time", "playwright", "everything")
+$btnMcpAddPreset = Add-Button $pnlMcp "Thêm vào cấu hình" 284 457 128 34
+$script:mcpServerName = Add-JebCombo $pnlMcp "MCP Server đang chọn" 12 498 220 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time") $true
+$btnMcpConnect = Add-Button $pnlMcp "Kết nối + Liệt kê công cụ" 248 517 164 34
+[void](Add-Label $pnlMcp "Cấu hình MCP (JSON)" 12 560 400 $true 18)
 $script:mcpConfigBox = New-Object System.Windows.Forms.TextBox
-$script:mcpConfigBox.Location = New-Object System.Drawing.Point(12, 220)
+$script:mcpConfigBox.Location = New-Object System.Drawing.Point(12, 580)
 $script:mcpConfigBox.Size = New-Object System.Drawing.Size(400, 96)
 $script:mcpConfigBox.Multiline = $true
 $script:mcpConfigBox.ScrollBars = "Both"
 $script:mcpConfigBox.Font = New-Object System.Drawing.Font("Consolas", 8.5)
 $pnlMcp.Controls.Add($script:mcpConfigBox)
-$btnMcpSave = Add-Button $pnlMcp "Lưu cấu hình MCP" 12 322 180 32
-$btnMcpBack = Add-Button $pnlMcp "Quay lại chat" 208 322 160 32
-[void](Add-Label $pnlMcp "Công cụ MCP Server cung cấp" 12 360 400 $true 18)
+$btnMcpSave = Add-Button $pnlMcp "Lưu cấu hình MCP" 12 682 180 32
+$btnMcpBack = Add-Button $pnlMcp "Quay lại chat" 208 682 160 32
+[void](Add-Label $pnlMcp "Công cụ MCP Server cung cấp" 12 720 400 $true 18)
 $script:mcpToolList = New-Object System.Windows.Forms.ListBox
-$script:mcpToolList.Location = New-Object System.Drawing.Point(12, 380)
+$script:mcpToolList.Location = New-Object System.Drawing.Point(12, 740)
 $script:mcpToolList.Size = New-Object System.Drawing.Size(400, 56)
 $pnlMcp.Controls.Add($script:mcpToolList)
-$script:mcpArgs = Add-JebText $pnlMcp "Tham số JSON (vd: {""path"":""C:\\Data""})" 12 442 260 "{}"
-$btnMcpCall = Add-Button $pnlMcp "Gọi công cụ" 288 461 124 34
+$script:mcpArgs = Add-JebText $pnlMcp "Tham số JSON (vd: {""path"":""C:\\Data""})" 12 802 260 "{}"
+$btnMcpCall = Add-Button $pnlMcp "Gọi công cụ" 288 821 124 34
 $script:mcpResult = New-Object System.Windows.Forms.TextBox
-$script:mcpResult.Location = New-Object System.Drawing.Point(12, 502)
+$script:mcpResult.Location = New-Object System.Drawing.Point(12, 862)
 $script:mcpResult.Size = New-Object System.Drawing.Size(400, 110)
 $script:mcpResult.Multiline = $true
 $script:mcpResult.ReadOnly = $true
 $script:mcpResult.ScrollBars = "Both"
 $pnlMcp.Controls.Add($script:mcpResult)
-[void](Add-Label $pnlMcp "Jev (TypeSafe) · jev-latest · gác cổng MCP" 12 620 400 $true 18)
-[void](Add-JebHint $pnlMcp "Trước khi chạy tool MCP, Jev đánh giá: cho chạy, hỏi bạn, hoặc chặn. Xóa/ghi file/chạy lệnh luôn hỏi bạn. Jev lỗi/hết thời gian chờ thì hỏi bạn, không tự cho chạy. Jev không phải model chat." 12 640 400 40)
-$script:jevKey = Add-JebText $pnlMcp "Key Jev (TypeSafe)" 12 684 260 "" $true
-$btnJevSave = Add-Button $pnlMcp "Lưu key Jev" 284 703 128 32
-$btnJevCheck = Add-Button $pnlMcp "Kiểm tra API Key" 12 742 180 34
-$btnJevAsk = Add-Button $pnlMcp "Hỏi Jev đánh giá tool" 208 742 180 34
-$script:jevStatus = Add-JebHint $pnlMcp "" 12 782 400 36
+
 
 function Show-JebAiPanel {
     param([string]$Which)
@@ -20582,14 +20596,32 @@ function Set-JebAiModels {
     foreach ($m in $Models) { [void]$script:aiModel.Items.Add($m); [void]$script:aiModelQuick.Items.Add($m) }
     if ($Models.Count -gt 0) { $script:aiModel.Text = $Models[0]; $script:aiModelQuick.Text = $Models[0] } else { $script:aiModel.Text = ""; $script:aiModelQuick.Text = "" }
 }
+
+function Get-JebAiCatalog {
+    return [ordered]@{
+        "OpenAI" = @{ url = "https://api.openai.com/v1/chat/completions"; models = @("gpt-6.3-astra","gpt-6.2-astra","gpt-6.2-sol","gpt-6.1-sol","gpt-6.1-terra","gpt-6-astra","gpt-6-luna","gpt-5.6-sol","gpt-5.6-terra","gpt-5.6-luna","gpt-5.5","gpt-5.5-pro") }
+        "DeepSeek" = @{ url = "https://api.deepseek.com/chat/completions"; models = @("deepseek-v4.1-flash-1017","deepseek-flash","DeepSeek-V4-Pro-0813") }
+        "Gemini (AI Studio)" = @{ url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"; models = @("gemini-4-carbon","gemini-4-neon","gemini-helium","gemini-4-hydrogen","gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite","gemini-3.1-pro-preview","gemini-3.1-flash-lite") }
+        "Groq" = @{ url = "https://api.groq.com/openai/v1/chat/completions"; models = @("openai/gpt-oss-120b","openai/gpt-oss-20b","qwen/qwen3.8-27b") }
+        "Grok" = @{ url = "https://api.x.ai/v1/chat/completions"; models = @("grok-4.7","grok-4.6") }
+        "NVIDIA NIM" = @{ url = "https://integrate.api.nvidia.com/v1/chat/completions"; models = @("meta/llama-3.3-70b-instruct","nvidia/llama-3.1-nemotron-ultra-253b-v1") }
+        "Claude (Anthropic)" = @{ url = "https://api.anthropic.com/v1/messages"; models = @("claude-opus-5-6","claude-sonnet-5-6","claude-fable-5-2","claude-haiku-5-5","claude-opus-5-5","claude-sonnet-5-5","claude-fable-5-1","claude-opus-5","claude-sonnet-5","claude-fable-5") }
+        "OpenRouter" = @{ url = "https://openrouter.ai/api/v1/chat/completions"; models = @("openai/gpt-6.3-astra","anthropic/claude-opus-5.6","google/gemini-4-carbon","openai/gpt-oss-120b") }
+        "ZenMux" = @{ url = "https://zenmux.ai/api/v1/chat/completions"; models = @("openai/chat-latest","anthropic/claude-opus-5.5","deepseek/deepseek-v4-flash") }
+        "Z.AI (GLM)" = @{ url = "https://api.z.ai/api/paas/v4/chat/completions"; models = @("glm-5.3","glm-5.3-flash") }
+        "Mistral" = @{ url = "https://api.mistral.ai/v1/chat/completions"; models = @("mistral-large-4","mistral-small-4","ministral-3-14b","ministral-3-8b","ministral-3-3b") }
+        "Cloudflare Workers AI" = @{ url = "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions"; models = @("@cf/meta/llama-3.3-70b-instruct-fp8-fast","@cf/qwen/qwen3-30b-a3b-fp8","@cf/meta/llama-3.1-8b-instruct") }
+        "Ollama (máy này, không cần key)" = @{ url = "http://localhost:11434/v1/chat/completions"; models = @("gpt-oss:20b","qwen3","llama3.1") }
+        "Tùy chỉnh (OpenAI-compatible)" = @{ url = ""; models = @() }
+    }
+}
+
 $script:aiProvider.Add_SelectedIndexChanged({
-    switch ($script:aiProvider.SelectedIndex) {
-        0 { $script:aiBaseUrl.Text = "https://api.openai.com/v1"; Set-JebAiModels @() }
-        1 { $script:aiBaseUrl.Text = "https://api.anthropic.com/v1"; Set-JebAiModels @() }
-        2 { $script:aiBaseUrl.Text = "https://generativelanguage.googleapis.com/v1beta/openai"; Set-JebAiModels @() }
-        3 { $script:aiBaseUrl.Text = "https://openrouter.ai/api/v1"; Set-JebAiModels @() }
-        4 { $script:aiBaseUrl.Text = "https://api.groq.com/openai/v1"; Set-JebAiModels @() }
-        5 { $script:aiBaseUrl.Text = "http://localhost:11434/v1"; Set-JebAiModels @() }
+    $catalog = Get-JebAiCatalog
+    $name = $script:aiProvider.Text
+    if ($catalog.Contains($name)) {
+        $script:aiBaseUrl.Text = $catalog[$name].url
+        Set-JebAiModels @($catalog[$name].models)
     }
 })
 $btnAiNew.Add_Click({
@@ -20610,7 +20642,7 @@ $btnAiSave.Add_Click({ Invoke-JebRead "Lưu cài đặt AI" { Save-JebAiSettings
 $btnAiTest.Add_Click({
     Invoke-JebRead "Kiểm tra kết nối AI" {
         $headers = @{}
-        $modelsUrl = $script:aiBaseUrl.Text.Trim().TrimEnd('/') + "/models"
+        $modelsUrl = ($script:aiBaseUrl.Text.Trim() -replace "/chat/completions$","" -replace "/messages$","").TrimEnd('/') + "/models"
         if ($script:aiBaseUrl.Text -like "*api.anthropic.com*") {
             $headers["x-api-key"] = $script:aiKey.Text
             $headers["anthropic-version"] = "2023-06-01"
@@ -20625,12 +20657,34 @@ $btnAiTest.Add_Click({
         Show-Msg "Đã tải $($ids.Count) model mới nhất từ $($script:aiProvider.Text). Chọn model trong danh sách." "Jebtool AI"
     }
 })
+
+$btnAiCheckKey.Add_Click({
+    Invoke-JebRead "Kiểm tra API Key" {
+        if (-not $script:aiKey.Text.Trim()) { throw "Nhập API key trước khi kiểm tra." }
+        $headers = @{}
+        $modelsUrl = ($script:aiBaseUrl.Text.Trim() -replace "/chat/completions$","" -replace "/messages$","").TrimEnd('/') + "/models"
+        if ($script:aiBaseUrl.Text -like "*api.anthropic.com*") {
+            $headers["x-api-key"] = $script:aiKey.Text.Trim()
+            $headers["anthropic-version"] = "2023-06-01"
+        } else { $headers["Authorization"] = "Bearer " + $script:aiKey.Text.Trim() }
+        try {
+            $null = Invoke-RestMethod -Method Get -Uri $modelsUrl -Headers $headers -TimeoutSec 15 -ErrorAction Stop
+            Show-Msg "API key đúng ($($script:aiProvider.Text))." "Jebtool AI"
+            Write-Log "API key $($script:aiProvider.Text) hợp lệ." "Green"
+        } catch {
+            $status = 0
+            if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
+            if ($status -eq 401 -or $status -eq 403) { Show-Msg "API key sai ($($script:aiProvider.Text))." "Jebtool AI" "Warning" }
+            else { Show-Msg "Lỗi mạng khi kiểm tra key: $($_.Exception.Message)" "Jebtool AI" "Warning" }
+        }
+    }
+})
 function Send-JebAiMessage {
     $text = $script:aiInput.Text.Trim()
     if (-not $text) { return }
     $model = $script:aiModelQuick.Text.Trim()
     if (-not $model) { $model = $script:aiModel.Text.Trim() }
-    $isOllama = ($script:aiProvider.SelectedIndex -eq 5)
+    $isOllama = ($script:aiProvider.Text -like "Ollama*")
     if (-not $script:aiKey.Text -and -not $isOllama) {
         Show-Msg "Bạn chưa nhập API key.`r`n`r`nBấm 'Cài đặt AI', chọn nhà cung cấp, dán API key của bạn rồi Lưu. Hoặc chọn Ollama để chạy AI ngay trên máy, không cần key." "Jebtool AI" "Information"
         Show-JebAiPanel "settings"
@@ -20650,12 +20704,23 @@ function Send-JebAiMessage {
             $system += " Kết quả giám sát gần nhất trên máy này: $summary"
         }
         $messages = @(@{ role = "system"; content = $system }) + @($script:AiHistory)
-        $body = @{ model = $model; messages = $messages; temperature = 0.4 } | ConvertTo-Json -Depth 6
-        $headers = @{ "Content-Type" = "application/json" }
-        if ($script:aiKey.Text) { $headers["Authorization"] = "Bearer " + $script:aiKey.Text }
-        $r = Invoke-RestMethod -Method Post -Uri ($script:aiBaseUrl.Text.Trim().TrimEnd('/') + "/chat/completions") `
-            -Headers $headers -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 120 -ErrorAction Stop
-        $reply = Remove-JebMarkdown ([string]$r.choices[0].message.content)
+        $endpoint = $script:aiBaseUrl.Text.Trim()
+        if ($endpoint -like "*api.anthropic.com*") {
+            $chatMessages = @($script:AiHistory | ForEach-Object { @{ role = $_.role; content = $_.content } })
+            $body = @{ model = $model; max_tokens = 2048; system = $system; messages = $chatMessages } | ConvertTo-Json -Depth 6
+            $headers = @{ "Content-Type" = "application/json"; "x-api-key" = $script:aiKey.Text.Trim(); "anthropic-version" = "2023-06-01" }
+            $r = Invoke-RestMethod -Method Post -Uri $endpoint -Headers $headers `
+                -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 120 -ErrorAction Stop
+            $reply = Remove-JebMarkdown ([string]($r.content | Where-Object { $_.type -eq "text" } | Select-Object -First 1).text)
+        } else {
+            if ($endpoint -notlike "*/chat/completions") { $endpoint = $endpoint.TrimEnd('/') + "/chat/completions" }
+            $body = @{ model = $model; messages = $messages; temperature = 0.4 } | ConvertTo-Json -Depth 6
+            $headers = @{ "Content-Type" = "application/json" }
+            if ($script:aiKey.Text) { $headers["Authorization"] = "Bearer " + $script:aiKey.Text.Trim() }
+            $r = Invoke-RestMethod -Method Post -Uri $endpoint -Headers $headers `
+                -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 120 -ErrorAction Stop
+            $reply = Remove-JebMarkdown ([string]$r.choices[0].message.content)
+        }
         if (-not $reply) { $reply = "AI không trả về nội dung. Hãy thử lại hoặc đổi model." }
         [void]$script:AiHistory.Add(@{ role = "assistant"; content = $reply })
         Add-JebChatBubble "Jebtool AI" $reply
@@ -20675,6 +20740,36 @@ $script:aiInput.Add_KeyDown({
     }
 })
 
+
+
+function Update-JebMcpAgentConfig {
+    $exe = (Get-Process -Id $PID).Path
+    if (-not $exe) { $exe = "Jebtool-v2.3.2-RC2.exe" }
+    $agent = $script:mcpAgent.Text
+    if ($agent -eq "Codex") {
+        $tomlPath = $exe.Replace("\", "\\")
+        $script:mcpAgentConfig.Text = "[mcp_servers.jebtool]`r`ncommand = `"$tomlPath`"`r`nargs = [`"--mcp-server`"]"
+        $script:mcpAgentLocation.Text = "Codex · %USERPROFILE%\.codex\config.toml"
+    } else {
+        $rootKey = if ($agent -eq "VS Code") { "servers" } else { "mcpServers" }
+        $cfg = [ordered]@{ $rootKey = [ordered]@{ jebtool = [ordered]@{ command = $exe; args = @("--mcp-server") } } }
+        $script:mcpAgentConfig.Text = $cfg | ConvertTo-Json -Depth 5
+        $script:mcpAgentLocation.Text = switch ($agent) {
+            "Cursor" { "Cursor · %USERPROFILE%\.cursor\mcp.json" }
+            "Gemini CLI" { "Gemini CLI · %USERPROFILE%\.gemini\settings.json" }
+            "VS Code" { "VS Code · .vscode\mcp.json" }
+            "Claude Desktop" { "Claude Desktop · %APPDATA%\Claude\claude_desktop_config.json" }
+            "Claude Code" { "Claude Code · .mcp.json" }
+            default { "Antigravity · %USERPROFILE%\.gemini\config\mcp_config.json" }
+        }
+    }
+}
+$script:mcpAgent.Add_SelectedIndexChanged({ Update-JebMcpAgentConfig })
+$btnMcpCopyConfig.Add_Click({
+    [System.Windows.Forms.Clipboard]::SetText($script:mcpAgentConfig.Text)
+    Write-Log "Đã sao chép cấu hình MCP cho $($script:mcpAgent.Text)." "Green"
+})
+Update-JebMcpAgentConfig
 
 # --- Jev (TypeSafe) gate cho MCP: jev-latest, khong phai model chat ---
 $script:JevKeyFile = Join-Path $script:AiDir "jev-key.dpapi.txt"
@@ -20927,6 +21022,7 @@ $form.Add_FormClosed({
         if ($null -ne $script:McpProcess -and -not $script:McpProcess.HasExited) { $script:McpProcess.Kill() }
     } catch { }
 })
+Set-JebAiModels @((Get-JebAiCatalog)["OpenAI"].models)
 Load-JebAiSettings
 if (-not $script:aiModelQuick.Text) { $script:aiModelQuick.Text = $script:aiModel.Text }
 Write-Log "Đã nạp module mở rộng: Domain & Site, DNS, DHCP, Web & FTP, VPN & Remote, Giám sát, Backup & Mail, AI & MCP." "Green"
