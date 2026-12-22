@@ -20501,7 +20501,7 @@ $script:mcpAgentConfig.Font = New-Object System.Drawing.Font("Consolas", 8.5)
 $pnlMcp.Controls.Add($script:mcpAgentConfig)
 $script:mcpAgentLocation = Add-JebHint $pnlMcp "" 12 382 400 30
 
-$script:mcpPreset = Add-JebCombo $pnlMcp "Thêm MCP Server có sẵn (chuẩn quản trị server)" 12 438 260 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time", "playwright", "everything")
+$script:mcpPreset = Add-JebCombo $pnlMcp "Thêm MCP Server có sẵn (chuẩn quản trị server)" 12 438 260 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time", "everything", "github", "context7", "linear", "sentry", "grafana", "figma", "postgres", "sqlite", "supabase", "qdrant", "playwright", "puppeteer", "exa", "brave-search", "tavily", "google-calendar", "slack", "notion", "hubspot", "stripe", "openai-docs")
 $btnMcpAddPreset = Add-Button $pnlMcp "Thêm vào cấu hình" 284 457 128 34
 $script:mcpServerName = Add-JebCombo $pnlMcp "MCP Server đang chọn" 12 498 220 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time") $true
 $btnMcpConnect = Add-Button $pnlMcp "Kết nối + Liệt kê công cụ" 248 517 164 34
@@ -20888,8 +20888,29 @@ $script:JebMcpPresets = [ordered]@{
     "memory" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-memory") }
     "sequential-thinking" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-sequential-thinking") }
     "time" = @{ command = "uvx"; args = @("mcp-server-time", "--local-timezone", "Asia/Bangkok") }
-    "playwright" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@playwright/mcp@latest") }
     "everything" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-everything") }
+
+    "github" = @{ url = "https://api.githubcopilot.com/mcp/" }
+    "context7" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@upstash/context7-mcp") }
+    "linear" = @{ url = "https://mcp.linear.app/mcp" }
+    "sentry" = @{ url = "https://mcp.sentry.dev/mcp" }
+    "grafana" = @{ command = "uvx"; args = @("mcp-grafana") }
+    "figma" = @{ url = "http://127.0.0.1:3845/mcp" }
+    "postgres" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-postgres", "postgresql://localhost/mydb") }
+    "sqlite" = @{ command = "uvx"; args = @("mcp-server-sqlite", "--db-path", "C:\Data\jebtool.db") }
+    "supabase" = @{ url = "https://mcp.supabase.com/mcp" }
+    "qdrant" = @{ command = "uvx"; args = @("mcp-server-qdrant") }
+    "playwright" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@playwright/mcp@latest") }
+    "puppeteer" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-puppeteer") }
+    "exa" = @{ url = "https://mcp.exa.ai/mcp" }
+    "brave-search" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@brave/brave-search-mcp-server") }
+    "tavily" = @{ command = "cmd"; args = @("/c", "npx", "-y", "tavily-mcp") }
+    "google-calendar" = @{ url = "https://calendarmcp.googleapis.com/mcp/v1" }
+    "slack" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-slack") }
+    "notion" = @{ url = "https://mcp.notion.com/mcp" }
+    "hubspot" = @{ url = "https://mcp.hubspot.com" }
+    "stripe" = @{ url = "https://mcp.stripe.com" }
+    "openai-docs" = @{ url = "https://developers.openai.com/mcp" }
 }
 function Update-JebMcpServerList {
     try {
@@ -20910,7 +20931,8 @@ $btnMcpAddPreset.Add_Click({
         catch { $cfg = [pscustomobject]@{ mcpServers = [pscustomobject]@{} } }
         if ($null -eq $cfg.mcpServers) { $cfg | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([pscustomobject]@{}) }
         $preset = $script:JebMcpPresets[$name]
-        $entry = [pscustomobject]@{ command = $preset.command; args = @($preset.args) }
+        if ($preset.url) { $entry = [pscustomobject]@{ url = $preset.url } }
+        else { $entry = [pscustomobject]@{ command = $preset.command; args = @($preset.args) } }
         if ($cfg.mcpServers.PSObject.Properties.Name -contains $name) {
             $cfg.mcpServers.$name = $entry
         } else {
@@ -20952,12 +20974,49 @@ function Read-JebMcpResponse {
     }
     throw "MCP Server không trả lời trong $([int]($TimeoutMs / 1000)) giây."
 }
+
+$script:McpRemoteUrl = ""
+$script:McpRemoteHeaders = @{}
+function Send-JebMcpHttp {
+    param([hashtable]$Obj)
+    $body = $Obj | ConvertTo-Json -Depth 10 -Compress
+    $headers = @{ "Content-Type" = "application/json"; "Accept" = "application/json, text/event-stream"; "MCP-Protocol-Version" = "2026-07-28" }
+    foreach ($k in $script:McpRemoteHeaders.Keys) { $headers[$k] = $script:McpRemoteHeaders[$k] }
+    $resp = Invoke-WebRequest -Method Post -Uri $script:McpRemoteUrl -Headers $headers `
+        -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 30 -UseBasicParsing -ErrorAction Stop
+    $text = [string]$resp.Content
+    if ($text -match "(?m)^data:\s*(.+)$") { $text = $Matches[1] }
+    if (-not $text.Trim()) { return $null }
+    return ($text | ConvertFrom-Json)
+}
 $btnMcpConnect.Add_Click({
     Invoke-JebRead "Kết nối MCP Server" {
         $cfg = $script:mcpConfigBox.Text | ConvertFrom-Json -ErrorAction Stop
         $name = $script:mcpServerName.Text.Trim()
         $server = $cfg.mcpServers.$name
         if ($null -eq $server) { throw "Không thấy MCP Server '$name' trong cấu hình." }
+        if ($server.url) {
+            $script:McpRemoteUrl = [string]$server.url
+            $script:McpRemoteHeaders = @{}
+            if ($server.headers) {
+                foreach ($prop in $server.headers.PSObject.Properties) { $script:McpRemoteHeaders[$prop.Name] = [string]$prop.Value }
+            }
+            $init = Send-JebMcpHttp @{ jsonrpc = "2.0"; id = 1; method = "initialize"; params = @{
+                protocolVersion = "2026-07-28"; capabilities = @{}
+                clientInfo = @{ name = "Jebtool"; version = "1.0" }
+            } }
+            $null = Send-JebMcpHttp @{ jsonrpc = "2.0"; method = "notifications/initialized" }
+            $list = Send-JebMcpHttp @{ jsonrpc = "2.0"; id = 2; method = "tools/list"; params = @{} }
+            $script:McpTools = @($list.result.tools)
+            $script:mcpToolList.Items.Clear()
+            foreach ($tool in $script:McpTools) {
+                [void]$script:mcpToolList.Items.Add("$($tool.name) - $($tool.description)")
+            }
+            $script:mcpResult.Text = "Đã kết nối MCP remote '$name' ($($script:McpRemoteUrl)). Có $($script:McpTools.Count) công cụ. Chọn 1 công cụ, nhập tham số JSON rồi bấm Gọi công cụ."
+            Write-Log "MCP remote '$name' đã kết nối: $($script:McpTools.Count) công cụ." "Green"
+            return
+        }
+        $script:McpRemoteUrl = ""
         if ($null -ne $script:McpProcess -and -not $script:McpProcess.HasExited) {
             try { $script:McpProcess.Kill() } catch { }
         }
@@ -20976,7 +21035,7 @@ $btnMcpConnect.Add_Click({
         }
         $script:McpProcess = [System.Diagnostics.Process]::Start($psi)
         Send-JebMcp @{ jsonrpc = "2.0"; id = 1; method = "initialize"; params = @{
-            protocolVersion = "2024-11-05"; capabilities = @{}
+            protocolVersion = "2026-07-28"; capabilities = @{}
             clientInfo = @{ name = "Jebtool"; version = "1.0" }
         } }
         $init = Read-JebMcpResponse -Id 1
@@ -20995,7 +21054,7 @@ $btnMcpConnect.Add_Click({
 })
 $btnMcpCall.Add_Click({
     Invoke-JebRead "Gọi công cụ MCP" {
-        if ($null -eq $script:McpProcess -or $script:McpProcess.HasExited) { throw "Chưa kết nối MCP Server. Bấm 'Kết nối + Liệt kê công cụ' trước." }
+        if (-not $script:McpRemoteUrl -and ($null -eq $script:McpProcess -or $script:McpProcess.HasExited)) { throw "Chưa kết nối MCP Server. Bấm 'Kết nối + Liệt kê công cụ' trước." }
         if ($script:mcpToolList.SelectedIndex -lt 0) { throw "Hãy chọn 1 công cụ trong danh sách." }
         $tool = $script:McpTools[$script:mcpToolList.SelectedIndex]
         $argsObj = $script:mcpArgs.Text | ConvertFrom-Json -ErrorAction Stop
@@ -21008,8 +21067,12 @@ $btnMcpCall.Add_Click({
         if ($jevDecision -eq "ask") {
             if (-not (Confirm-Msg "Jev yêu cầu xác nhận trước khi chạy công cụ MCP '$($tool.name)' với tham số:`r`n$($script:mcpArgs.Text)`r`n`r`nCông cụ MCP có thể đọc/sửa dữ liệu thật. Tiếp tục?" "Xác nhận gọi MCP" "Warning")) { return }
         }
-        Send-JebMcp @{ jsonrpc = "2.0"; id = 3; method = "tools/call"; params = @{ name = $tool.name; arguments = $argsObj } }
-        $resp = Read-JebMcpResponse -Id 3 -TimeoutMs 60000
+        if ($script:McpRemoteUrl) {
+            $resp = Send-JebMcpHttp @{ jsonrpc = "2.0"; id = 3; method = "tools/call"; params = @{ name = $tool.name; arguments = $argsObj } }
+        } else {
+            Send-JebMcp @{ jsonrpc = "2.0"; id = 3; method = "tools/call"; params = @{ name = $tool.name; arguments = $argsObj } }
+            $resp = Read-JebMcpResponse -Id 3 -TimeoutMs 60000
+        }
         if ($resp.error) { throw "MCP báo lỗi: $($resp.error.message)" }
         $texts = @($resp.result.content | ForEach-Object { $_.text } | Where-Object { $_ })
         if ($texts.Count -gt 0) { $script:mcpResult.Text = $texts -join "`r`n" }
