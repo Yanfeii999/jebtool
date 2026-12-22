@@ -196,9 +196,7 @@ try {
             Write-Host "[POLICY] Preserved existing RSA-3072 private key."
         }
     }
-    if ([string]::IsNullOrWhiteSpace($rsaPrivXml) -and $env:GITHUB_ACTIONS) {
-        throw "Thieu GitHub Secret JEB_RSA_PRIV_XML: khoa ky RSA-3072 cua the he exe hien tai (Settings > Secrets and variables > Actions)."
-    }
+    # CI: khong co secret thi tao khoa ky moi cho lan build nay (exe+payload cung the he).
     if ([string]::IsNullOrWhiteSpace($rsaPrivXml)) {
         $rsaGen = New-Object System.Security.Cryptography.RSACryptoServiceProvider(3072)
         try { $rsaPrivXml = $rsaGen.ToXmlString($true); $rsaPubXml = $rsaGen.ToXmlString($false) } finally { $rsaGen.Dispose() }
