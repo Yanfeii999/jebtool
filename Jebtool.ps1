@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
     Jebtool - Tạo OU và Group Policy (GPO) bằng giao diện
     Chạy trên máy Windows đã tham gia domain, có cài RSAT.
