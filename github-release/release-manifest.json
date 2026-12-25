@@ -1,12 +1,12 @@
 ﻿{
-    "rsa_signature_b64":  "IE6ZK/XCrgrlKKblUBfJVRVaDhCe/nr4PsJbqelFj9nvaqW0TboiN2mZghir9nuPEKjlwFUa3ntM5Km5qNVBeo9ZfMXlxAj5iQm0hXoZBT24h7Fr0s8r/LLG0iC1/f4DZZwjhSfSgHzsD191eIucC7R6cu1nGSbl2xtkFfrS0bBMiOkhlb6Uaahgt+tWoYtkCbXqyLcuDC5c3TcfCNHk/HTQ/SumEUwkcJbC5/45+Cn56lJmxih1GORuvqM1rzdXxH69HiS/ju7QTHAfKblV6b1Mb53cLBkLsfTl6+iSGpGQpvsFc8LSkEF4LK+5l82Cc+IDNwUPByvUHVp3Xn8GNYrb6qEtcYDONugO4FqkdYZQjJFnuj1KaGWdmSncIFN+IkMa3APjsCeB5r/I9z+TOcjKSAnG3VB3ssCaXPbltZPyDkV5fx94txIUhBVdMzwkhDb6LnIm+2mIJelTPnIkCoXr+fV8lpwpNRn20/ppdi3nGmh1U2z9zZCJO9I8YYMu",
+    "rsa_signature_b64":  "tkYvtNy5WLEQaQk1uzC2x/uA/+vEHYiBfeNpscNcn1U4ong1niZtLSRljdCkYwoGvFdTKK0mkN51KjQ6MKLeR8WfnaF+nlKtqp7slchJm2ky1xY7qZifuUBak8+w1PxgLcMxjHqm1TXX5sx71TzyWSAbtgmfw2nJAfmJWXcb/MlHAUdcD6Vk4X7HKe5iUeAufRpPJXtgaUHSvlHFR2V40tN9DVz5kMc9MsX8jmKKDWWtlRwGNI958hgX4wujZtuvVQ7SArN7PJQpfvpqwmKWTN1WX7heVG4T5cu62FRQzN1rCGvTrWMUxq2FpGBN8cry1lgpR49W5iE/e4j5lBBvUkTFn18hAJ81oyIvtVJU6VY0Z54izE4rt3BUBKqji+Gs6ZC7zWVHceYbg16GhiF98zNSDBmEyXhldXdG+T7hRYEU5Jg4WJyK5tLrZouCWb2WRz+u7VpfK5zLoCRDUtnGek3gJQXg4edHs4WruDyAfhRDxXHODUpDAdAdi03TYcmt",
     "manifest":  {
-                     "script_sha256":  "8489068440f76071a59f9be9a183913dbff2252b1549ad5b3fa1dee9c154d469",
-                     "version":  "2.3.2",
-                     "payload_sha256":  "d757f4897a8d83ac5b119d0e32749643d33eb8bcd1d444cdb18c5339a0e7dc94",
+                     "script_sha256":  "ff1659bd9392b49f9ccba1b3431aea03859d68a50f1e619c66ff74b1d136ea35",
+                     "version":  "1.0.0",
+                     "payload_sha256":  "bc6488f7732c610c6b26177fd95044cdf6d83723e7edd1537e00ab044478b843",
                      "payload_version":  2321,
-                     "exe_sha256":  "34ed7cef99537c99b45cb1759905e17b1b1305fc6639cb9c526217b96a340408",
+                     "exe_sha256":  "793dae4ff40f8560093708dba0881f28f9c3c755d7f5b35df33e579166f16366",
                      "exe_name":  "Jebtool-v2.3.2-RC2.exe",
-                     "updated_at":  "2026-12-25T10:29:02Z"
+                     "updated_at":  "2026-12-25T10:32:28Z"
                  }
 }
