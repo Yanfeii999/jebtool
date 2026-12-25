@@ -9,6 +9,13 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Security
 
+# Reset phien ban hien thi ve 1.0.0. PayloadVersion la so noi bo chong cache/
+# ha cap: giu tang dan (2322 > 2321 cu) de exe moi khong nhan payload cache cu.
+# Workflow cu con truyen ten exe/payload cua ban truoc thi chuan hoa tai day.
+$script:LegacyExeName = $null
+if ($ExeName -ne 'Jebtool-v1.0.0.exe') { $script:LegacyExeName = $ExeName; $ExeName = 'Jebtool-v1.0.0.exe' }
+if ($PayloadVersion -lt 2322) { $PayloadVersion = 2322 }
+
 # Portable paths derived from $PSScriptRoot (no hardcoded absolute paths!)
 $ghDir        = $PSScriptRoot
 $wsDir        = Split-Path -Parent $ghDir
@@ -371,6 +378,16 @@ try {
         ReadBounded    = $mReadBounded
         StrippedLen    = $stripped.Length
     } $statePath }
+    if ($env:GITHUB_ACTIONS) {
+        # Workflow cu chi git add ten exe cu; stage san exe 1.0.0 de bot
+        # commit ca file moi trong cung mot commit.
+        & git -C $wsDir add -- "Jebtool-Release/$ExeName" 2>$null
+    }
+    if ($script:LegacyExeName) {
+        # Ban sao theo ten cu de buoc kiem tra cua workflow cu khong fail;
+        # file ten cu se duoc xoa khoi repo sau khi build xong.
+        Copy-Item -LiteralPath $exeOut -Destination (Join-Path $exeDir $script:LegacyExeName) -Force
+    }
     Write-Host "[OK] Built JEBTOOL 1.0.0: $exeOut (SHA256: $exeSha)"
 } finally {
     $rng.Dispose()
