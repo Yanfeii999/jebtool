@@ -1,12 +1,12 @@
 ﻿{
-    "rsa_signature_b64":  "XaFLgq2fzGXdHZTNWNRSaPIs6GY+tRko9bj20d+itTJFsM0+6YEDHOc26xCibeaNhbbUGyARVyOnwyauWPhJlq1q+VnmuJ7Wn6F5bEESp4VQKXbmm2elN4uWQPx6XBJHqjyMHPD01VomXvrHGwDGOLlyw8Bro0UxUQH8MJyHhjCFdQ13miOeNaecNisGvYEPqv6MsMhibE/2e4k2yyZkR0lIqw887B9oyxeBchXzpnQj8qzNySumVx5+ZKBk0p9jhIPT5v1ygQFAcKmZ5ZPE1uC+IGZNBb3QCNX9olaR674fjsGYJVTNJpqvQy4/MvX3X2YbDOKlcMoiyzuxpi5LmkFjnoI43Ui2YUuvJL166KUXpn3L02Iyj0zYo3MGdT7ppKarNZGFPZQpmeh371HAO6hmuLq+7jOqsOQTyjZJW/eIBdkZTCh2rJDS5DIX71LgEhVjPfMeWBVHBKKHq7ewLXADMfD6IJsmne+yQ3OeqAcA6PvEHHyxP5nn6cNN2mhd",
+    "rsa_signature_b64":  "IE6ZK/XCrgrlKKblUBfJVRVaDhCe/nr4PsJbqelFj9nvaqW0TboiN2mZghir9nuPEKjlwFUa3ntM5Km5qNVBeo9ZfMXlxAj5iQm0hXoZBT24h7Fr0s8r/LLG0iC1/f4DZZwjhSfSgHzsD191eIucC7R6cu1nGSbl2xtkFfrS0bBMiOkhlb6Uaahgt+tWoYtkCbXqyLcuDC5c3TcfCNHk/HTQ/SumEUwkcJbC5/45+Cn56lJmxih1GORuvqM1rzdXxH69HiS/ju7QTHAfKblV6b1Mb53cLBkLsfTl6+iSGpGQpvsFc8LSkEF4LK+5l82Cc+IDNwUPByvUHVp3Xn8GNYrb6qEtcYDONugO4FqkdYZQjJFnuj1KaGWdmSncIFN+IkMa3APjsCeB5r/I9z+TOcjKSAnG3VB3ssCaXPbltZPyDkV5fx94txIUhBVdMzwkhDb6LnIm+2mIJelTPnIkCoXr+fV8lpwpNRn20/ppdi3nGmh1U2z9zZCJO9I8YYMu",
     "manifest":  {
-                     "script_sha256":  "676c4b9a7476c15cd812cbf27156e1dae026228d131787193ee9bfd57966a7d5",
+                     "script_sha256":  "8489068440f76071a59f9be9a183913dbff2252b1549ad5b3fa1dee9c154d469",
                      "version":  "2.3.2",
-                     "payload_sha256":  "487fb7b6af7dc7f948f8aba9e0574c45c9e634206946437b6fe27af5fd10f7af",
+                     "payload_sha256":  "d757f4897a8d83ac5b119d0e32749643d33eb8bcd1d444cdb18c5339a0e7dc94",
                      "payload_version":  2321,
-                     "exe_sha256":  "dda151f5af2015768fb5a6d152d136886b4bac0245abf81a57e8dea92221423b",
+                     "exe_sha256":  "34ed7cef99537c99b45cb1759905e17b1b1305fc6639cb9c526217b96a340408",
                      "exe_name":  "Jebtool-v2.3.2-RC2.exe",
-                     "updated_at":  "2026-12-22T04:11:09Z"
+                     "updated_at":  "2026-12-25T10:29:02Z"
                  }
 }
