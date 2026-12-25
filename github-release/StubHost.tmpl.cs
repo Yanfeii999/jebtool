@@ -21,8 +21,8 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Jebtool - Quan tri Active Directory & Windows Server")]
 [assembly: AssemblyProduct("Jebtool")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 Jebtool")]
-[assembly: AssemblyVersion("2.3.2.0")]
-[assembly: AssemblyFileVersion("2.3.2.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
 
 namespace __NS__ {
     internal static class __CLS__ {

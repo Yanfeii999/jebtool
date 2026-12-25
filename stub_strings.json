@@ -21,6 +21,6 @@
     "__S_RUNTIT__": "Jebtool — Lỗi thực thi",
     "__S_STERR__": "Không thể khởi động Jebtool:\r\n",
     "__S_STTIT__": "Jebtool — Bảo mật",
-    "__S_UA__": "Jebtool-Client/2.0"
+    "__S_UA__": "Jebtool-Client/1.0.0"
   }
 }

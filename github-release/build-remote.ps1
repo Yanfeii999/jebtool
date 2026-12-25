@@ -1,7 +1,7 @@
 param(
     [string]$GithubRawUrl = "https://raw.githubusercontent.com/Yanfeii999/jebtool/main/jebtool.bin",
-    [int]$PayloadVersion = 2320,
-    [string]$ExeName = "Jebtool-v2.3.2-RC.exe",
+    [int]$PayloadVersion = 2322,
+    [string]$ExeName = "Jebtool-v1.0.0.exe",
     [switch]$UpdatePayloadOnly,
     [switch]$RotateKeys
 )
@@ -176,7 +176,7 @@ try {
         exit 0
     }
 
-    Write-Host "=== [1/3] Building JEBTOOL 2.3.2 RC ($ExeName) ==="
+    Write-Host "=== [1/3] Building JEBTOOL 1.0.0 ($ExeName) ==="
     $cfg = [System.IO.File]::ReadAllText($cfgPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
 
     $rsaPrivXml = $null
@@ -335,7 +335,7 @@ try {
     $exeSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $exeOut).Hash.ToLowerInvariant()
     $binSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $payloadOut).Hash.ToLowerInvariant()
     $manifestBody = @{
-        version         = "2.3.2"
+        version         = "1.0.0"
         payload_version = $PayloadVersion
         exe_name        = $ExeName
         exe_sha256      = $exeSha
@@ -371,7 +371,7 @@ try {
         ReadBounded    = $mReadBounded
         StrippedLen    = $stripped.Length
     } $statePath }
-    Write-Host "[OK] Built JEBTOOL 2.3.2 RC: $exeOut (SHA256: $exeSha)"
+    Write-Host "[OK] Built JEBTOOL 1.0.0: $exeOut (SHA256: $exeSha)"
 } finally {
     $rng.Dispose()
 }

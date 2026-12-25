@@ -11908,7 +11908,7 @@ function Add-Button {
 Update-JebtoolLoading $script:JebLoadingForm 62 'Đang khởi tạo giao diện Jebtool & bộ máy Theme...' 10
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text            = "Jebtool — Quản trị Active Directory & Windows Server"
+$form.Text            = "Jebtool v1.0.0 — Quản trị Active Directory & Windows Server"
 $form.ClientSize      = New-Object System.Drawing.Size(1102, 658)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.MinimumSize     = New-Object System.Drawing.Size([Math]::Min(1118, $wa.Width), [Math]::Min(690, $wa.Height))
@@ -11952,12 +11952,12 @@ $picHdrLogo.Image     = Get-JebtoolImageFromB64 $script:JebBadgeB64
 $pnlHeader.Controls.Add($picHdrLogo)
 
 $lblHdrTitle = New-Object System.Windows.Forms.Label
-$lblHdrTitle.Text        = "JEBTOOL  —  Quản trị Active Directory & Windows Server"
+$lblHdrTitle.Text        = "JEBTOOL v1.0.0  —  Quản trị Active Directory & Windows Server"
 $lblHdrTitle.UseMnemonic = $false
 $lblHdrTitle.Font        = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
 $lblHdrTitle.ForeColor   = [System.Drawing.Color]::FromArgb(15, 23, 42)
 $lblHdrTitle.Location    = New-Object System.Drawing.Point(52, 4)
-$lblHdrTitle.Size        = New-Object System.Drawing.Size(490, 22)
+$lblHdrTitle.Size        = New-Object System.Drawing.Size(640, 22)
 $pnlHeader.Controls.Add($lblHdrTitle)
 
 $lblHdrSub = New-Object System.Windows.Forms.Label
@@ -20782,7 +20782,7 @@ $script:aiInput.Add_KeyDown({
 
 function Update-JebMcpAgentConfig {
     $exe = (Get-Process -Id $PID).Path
-    if (-not $exe) { $exe = "Jebtool-v2.3.2-RC2.exe" }
+    if (-not $exe) { $exe = "Jebtool-v1.0.0.exe" }
     $agent = $script:mcpAgent.Text
     if ($agent -eq "Codex") {
         $tomlPath = $exe.Replace("\", "\\")

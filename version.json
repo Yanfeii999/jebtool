@@ -1,6 +1,6 @@
 {
-  "version": "2.3.2",
-  "payload_version": 2321,
-  "notes": "JEBTOOL 2.3.2 + 8 module mo rong: Domain/Site, DNS, DHCP Failover, IIS/FTP, VPN/Remote, Giam sat, Backup/Mail, AI & MCP",
-  "updated_at": "2026-12-22T03:08:00Z"
+  "version": "1.0.0",
+  "payload_version": 2322,
+  "notes": "JEBTOOL 1.0.0 + 8 module mo rong: Domain/Site, DNS, DHCP Failover, IIS/FTP, VPN/Remote, Giam sat, Backup/Mail, AI & MCP",
+  "updated_at": "2026-12-25T10:30:00Z"
 }
