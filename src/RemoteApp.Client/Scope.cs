@@ -1,0 +1,75 @@
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace RemoteApp;
+
+internal record Topic(string Title,string Match,string? Url);
+internal record Scope(string Deny,string Follow,string Refusal,string EnglishRefusal,string Guide,Topic[] Topics)
+{
+    public static readonly Scope Rules=Load();
+    private static Scope Load(){
+        using var file=typeof(Scope).Assembly.GetManifestResourceStream("RemoteApp.topics.json")!;
+        return JsonSerializer.Deserialize<Scope>(file,new JsonSerializerOptions{PropertyNameCaseInsensitive=true})!;
+    }
+    static string Normalize(string text){
+        var plain=text.ToLowerInvariant().Replace('đ','d').Normalize(NormalizationForm.FormD);
+        return Regex.Replace(Regex.Replace(plain,@"[\p{Mn}\p{Cf}]",""),@"\s+"," ").Trim();
+    }
+    static bool Matches(string s,string pattern)=>Regex.IsMatch(s,@"\b(?:"+pattern+@")\b",RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(300));
+    public Topic? Select(string prompt,IEnumerable<Turn> history){
+        if(prompt.Length is 0 or >8000)return null;
+        var q=Normalize(prompt);
+        if(Matches(q,Deny))return null;
+        if(Regex.IsMatch(q,Follow)){
+            var prior=history.Where(m=>m.Role=="user").TakeLast(4).Reverse()
+                .Select(m=>Normalize(m.Text)).FirstOrDefault(s=>!Regex.IsMatch(s,Follow));
+            if(prior==null||Matches(prior,Deny))return null;
+            q=prior;
+        }
+        return Topics.FirstOrDefault(t=>Matches(q,t.Match));
+    }
+    public string Reject(bool english)=>english?EnglishRefusal:Refusal;
+}
+
+internal static class ReferenceReader
+{
+    private static readonly HttpClient Http=new(new HttpClientHandler{
+        AllowAutoRedirect=false,UseCookies=false,AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate
+    }){Timeout=TimeSpan.FromSeconds(6),MaxResponseContentBufferSize=1024*1024};
+    internal static string? Extract(string html,string keyword,string question=""){
+        string Clean(string input,string regex)=>Regex.Replace(input,regex," ",RegexOptions.Singleline|RegexOptions.IgnoreCase,TimeSpan.FromMilliseconds(400));
+        html=Clean(html,@"^.*?<(?:main|article)\b[^>]*>");
+        html=Clean(html,@"<(script|style|nav|header|footer|aside)\b[^>]*>.*?</\1>");
+        var plain=Clean(WebUtility.HtmlDecode(Clean(html,"<[^>]*>")),@"\s+").Trim();
+        var i=plain.IndexOf(keyword,StringComparison.OrdinalIgnoreCase);
+        if(i<0||plain.Length-i<180||plain.Contains("Access Denied",StringComparison.OrdinalIgnoreCase))return null;
+        var words=Regex.Matches(question.ToLowerInvariant(),@"\b[a-z][a-z0-9-]{3,31}\b")
+            .Select(m=>m.Value).Except(new[]{"that","what","with","this","from","where","when","windows","server","trong","tren"})
+            .Take(12).ToArray();
+        int start=i,best=0;
+        for(int p=i;p<plain.Length&&words.Length>0;p+=1500){
+            var window=plain.Substring(p,Math.Min(1900,plain.Length-p));
+            int score=words.Count(word=>window.Contains(word,StringComparison.OrdinalIgnoreCase));
+            if(score>best){best=score;start=p;}
+        }
+        if(start>i+1900)return plain.Substring(i,800)+" ... "+plain.Substring(start,Math.Min(2900,plain.Length-start));
+        return plain.Substring(i,Math.Min(3800,plain.Length-i));
+    }
+    public static async Task<string?> Read(Topic topic,CancellationToken ct,string question=""){
+        if(topic.Url==null||!Scope.Rules.Topics.Contains(topic))return null;
+        var url=new Uri(topic.Url);
+        if(url.Scheme!="https"||url.Host is not ("learn.microsoft.com" or "www.rfc-editor.org"))return null;
+        try{
+            using var req=new HttpRequestMessage(HttpMethod.Get,url);
+            req.Headers.UserAgent.ParseAdd("Jebtool/1.1");
+            using var resp=await Http.SendAsync(req,ct);
+            if(resp.StatusCode!=HttpStatusCode.OK||resp.Content.Headers.ContentType?.MediaType!="text/html")return null;
+            return Extract(await resp.Content.ReadAsStringAsync(ct),topic.Title,question);
+        }catch(Exception ex) when(!ct.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or RegexMatchTimeoutException or IOException){return null;}
+    }
+}

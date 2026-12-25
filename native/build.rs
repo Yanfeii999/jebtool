@@ -26,6 +26,13 @@ fn main() {
         }
         script.push('\n');
     }
+    println!("cargo:rerun-if-changed=../modules/topics.json");
+    let policy = fs::read_to_string("../modules/topics.json").unwrap();
+    assert!(!policy.contains('\''));
+    let script = script.replace(
+        r#"Get-Content -Raw -Encoding UTF8 -LiteralPath "$PSScriptRoot/topics.json" | ConvertFrom-Json"#,
+        &format!("'{policy}' | ConvertFrom-Json"),
+    );
     fs::write(out.join("Jebtool.ps1"), script).unwrap();
     let res = out.join("app.res");
     let status = Command::new("rc.exe")
