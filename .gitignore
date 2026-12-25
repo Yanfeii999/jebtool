@@ -2,3 +2,8 @@ build_secret.local.json
 .local-secrets/
 *.bak
 *.bak-*
+native/target/
+*.dpapi
+*.pfx
+*.pem
+.env

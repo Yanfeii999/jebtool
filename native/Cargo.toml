@@ -1,0 +1,13 @@
+[package]
+name = "jebtool"
+version = "1.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+strip = true
+lto = "thin"

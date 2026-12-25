@@ -1,61 +1,42 @@
-name: Build Jebtool Full (exe + signed payload)
+name: Jebtool Desktop
 
 on:
+  workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
     paths:
       - 'Jebtool.ps1'
-      - 'version.json'
+      - 'modules/**'
+      - 'native/**'
+      - 'tests/**'
       - 'Jebtool.ico'
-      - 'github-release/**'
       - '.github/workflows/build-payload.yml'
-  workflow_dispatch:
 
 permissions:
-  contents: write
-
-concurrency:
-  group: build-jebtool-full
-  cancel-in-progress: false
+  contents: read
 
 jobs:
-  build-full:
+  desktop:
     runs-on: windows-latest
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-
-      - name: Build exe + signed payload v2321
-        shell: powershell
-        env:
-          JEB_RSA_PRIV_XML: ${{ secrets.JEB_RSA_PRIV_XML }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          powershell -ExecutionPolicy Bypass -File "github-release\build-remote.ps1" -ExeName 'Jebtool-v2.3.2-RC2.exe' -PayloadVersion 2321
-          if ($LASTEXITCODE -ne 0) { throw "build-remote.ps1 that bai (exit $LASTEXITCODE)." }
-          foreach ($f in @('jebtool.bin', 'Jebtool-Release\Jebtool-v2.3.2-RC2.exe', 'github-release\release-manifest.json')) {
-            if (-not (Test-Path -LiteralPath $f)) { throw "Thieu file ket qua: $f" }
-            $item = Get-Item -LiteralPath $f
-            Write-Host "[OK] $f ($($item.Length) bytes)"
-          }
-
-      - name: Upload exe artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: Jebtool-v2.3.2-RC2
-          path: Jebtool-Release/Jebtool-v2.3.2-RC2.exe
-          if-no-files-found: error
-
-      - name: Commit & push build outputs
-        shell: powershell
+          persist-credentials: false
+      - name: Locate Windows SDK
+        shell: pwsh
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add jebtool.bin Jebtool-Release/Jebtool-v2.3.2-RC2.exe github-release/release-manifest.json
-          git diff --staged --quiet
-          if ($LASTEXITCODE -ne 0) {
-            git commit -m "Auto-build Jebtool exe + signed payload v2321 [skip ci]"
-            git push
-          } else {
-            Write-Host "Ket qua build khong thay doi."
-          }
+          $rc = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\rc.exe' | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$rc) {throw 'Windows SDK not installed'}
+          $rc.DirectoryName | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Test native module
+        run: cargo test --locked --manifest-path native/Cargo.toml
+      - name: Build desktop
+        run: cargo build --locked --release --manifest-path native/Cargo.toml
+      - name: Windows PowerShell and WinForms tests
+        shell: powershell
+        run: .\tests\Smoke.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jebtool-Windows-x64
+          path: native/target/release/jebtool.exe
+          if-no-files-found: error

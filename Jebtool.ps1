@@ -1,4 +1,5 @@
 ﻿#Requires -Version 5.1
+param([string]$JebDesktop = '')
 <#
     Jebtool - Tạo OU và Group Policy (GPO) bằng giao diện
     Chạy trên máy Windows đã tham gia domain, có cài RSAT.
@@ -58,12 +59,6 @@ namespace JebtoolSecurity {
     }
 
     public static class Guard {
-        [DllImport("kernel32.dll")]
-        private static extern bool IsDebuggerPresent();
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern bool CheckRemoteDebuggerPresent(IntPtr hProcess, ref bool isDebuggerPresent);
-
         private const string B32 = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
         // Split & obfuscated secret bytes (shared with Jebtool-KeyGen)
@@ -78,44 +73,7 @@ namespace JebtoolSecurity {
             return res;
         }
 
-        private static readonly string[] BlockedTools = new string[] {
-            "dnspy", "dnspy-x86", "ilspy", "dotpeek", "dotpeek32", "dotpeek64",
-            "x64dbg", "x32dbg", "ollydbg", "processhacker", "cheatengine",
-            "cheatengine-x86_64", "fiddler", "procmon", "procmon64",
-            "ida", "ida64", "idag", "idag64", "ghidra", "justdecompile", "reflector"
-        };
-
         private static readonly List<NoCopyWindow> _noCopyHooks = new List<NoCopyWindow>();
-
-        public static string CheckEnvironment() {
-            try {
-                if (Debugger.IsAttached) return "Debugger.IsAttached";
-                if (IsDebuggerPresent()) return "IsDebuggerPresent";
-                bool remoteDbg = false;
-                if (CheckRemoteDebuggerPresent(Process.GetCurrentProcess().Handle, ref remoteDbg) && remoteDbg) {
-                    return "RemoteDebugger";
-                }
-            } catch { }
-
-            try {
-                Process[] procs = Process.GetProcesses();
-                for (int i = 0; i < procs.Length; i++) {
-                    try {
-                        string nm = (procs[i].ProcessName ?? "").ToLowerInvariant();
-                        for (int j = 0; j < BlockedTools.Length; j++) {
-                            if (nm == BlockedTools[j]) {
-                                return procs[i].ProcessName;
-                            }
-                        }
-                    } catch { }
-                    finally {
-                        try { procs[i].Dispose(); } catch { }
-                    }
-                }
-            } catch { }
-
-            return null;
-        }
 
         private static string ReadRegStr(RegistryKey root, string subPath, string valueName) {
             try {
@@ -339,19 +297,6 @@ namespace JebtoolSecurity {
 '@
 }
 
-# Anti-debug / Anti-reverse-engineering startup check
-$script:JebDbgCheck = [JebtoolSecurity.Guard]::CheckEnvironment()
-if ($script:JebDbgCheck) {
-    [System.Windows.Forms.MessageBox]::Show(
-        "Phát hiện công cụ gỡ lỗi / sao chép mã nguồn ($script:JebDbgCheck)!
-Jebtool sẽ tự động đóng để bảo vệ bản quyền.",
-        "Jebtool — Bảo vệ mã nguồn",
-        [System.Windows.Forms.MessageBoxButtons]::OK,
-        [System.Windows.Forms.MessageBoxIcon]::Stop
-    ) | Out-Null
-    exit 1
-}
-
 function Get-JebtoolImageFromB64([string]$b64) {
     try {
         $bytes = [Convert]::FromBase64String($b64)
@@ -363,7 +308,7 @@ function Get-JebtoolImageFromB64([string]$b64) {
 function Get-JebtoolAppIcon {
     try {
         $procExe = ""
-        try { $procExe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName } catch { }
+        try { $procExe = if ($JebDesktop) {$JebDesktop} else {[System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName} } catch { }
         if ($procExe -and $procExe.EndsWith('.exe', [System.StringComparison]::OrdinalIgnoreCase) -and
             ([System.IO.Path]::GetFileNameWithoutExtension($procExe) -notmatch '^(?i)(powershell|pwsh|powershell_ise)$') -and
             (Test-Path -LiteralPath $procExe)) {
@@ -507,12 +452,6 @@ function Show-JebtoolKeyGate {
 
     $script:JebLicenseText = ""
     $btnUnlock.Add_Click({
-        $dbg = [JebtoolSecurity.Guard]::CheckEnvironment()
-        if ($dbg) {
-            $lblErr.ForeColor = [System.Drawing.Color]::FromArgb(248, 113, 113)
-            $lblErr.Text = "Phát hiện công cụ gỡ lỗi ($dbg)! Không thể tiếp tục."
-            return
-        }
         $res = [JebtoolSecurity.Guard]::ValidateKey($txtKey.Text, $hwid)
         $parts = $res.Split('|')
         if ($parts.Length -ge 3 -and $parts[0] -eq 'OK') {
@@ -9095,6 +9034,7 @@ $script:QuickCards    = @()
 $script:ExcludedThemeControls = @()
 
 function Get-AppBaseDir {
+    if ($JebDesktop) {return [IO.Path]::GetDirectoryName($JebDesktop)}
     if ($PSScriptRoot) { return $PSScriptRoot }
     if ($PSCommandPath) { return (Split-Path -Parent $PSCommandPath) }
     $base = [System.AppDomain]::CurrentDomain.BaseDirectory
@@ -9131,7 +9071,7 @@ function New-DesktopShortcut {
         }
 
         $procExe = ""
-        try { $procExe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName } catch { }
+        try { $procExe = if ($JebDesktop) {$JebDesktop} else {[System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName} } catch { }
         $baseDir = Get-AppBaseDir
         $candExe = Join-Path $baseDir "Jebtool.exe"
         $candPs1 = Join-Path $baseDir "Jebtool.ps1"
@@ -9164,7 +9104,7 @@ function New-DesktopShortcut {
             $psExe = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"
             if (-not (Test-Path -LiteralPath $psExe)) { $psExe = "powershell.exe" }
             $targetPath = $psExe
-            $targetArgs = "-ExecutionPolicy Bypass -WindowStyle Hidden -File `"$candPs1`""
+            $targetArgs = "-NoProfile -STA -File `"$candPs1`""
             $iconLoc    = if (Test-Path -LiteralPath $candIco) { "$candIco,0" } else { "$env:WINDIR\System32\shell32.dll,21" }
         } else {
             throw "Không tìm thấy Jebtool.exe hoặc Jebtool.ps1 để tạo shortcut."
@@ -11671,12 +11611,13 @@ $script:IsLocalDC = try {
 function Restart-AsAdmin {
     try {
         $exe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+        if ($JebDesktop) {$exe=$JebDesktop}
         if ($exe -match '(?i)\\(powershell|pwsh)(_ise)?\.exe$') {
             $targetExe = if ($exe -match '(?i)_ise\.exe$') { $exe -replace '(?i)_ise\.exe$', '.exe' } else { $exe }
             $path = $PSCommandPath
             if (-not $path) { $path = $MyInvocation.MyCommand.Path }
             if (-not $path) { throw "Không xác định được đường dẫn script .ps1 để mở lại." }
-            Start-Process -FilePath $targetExe -Verb RunAs -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-WindowStyle', 'Hidden', '-File', ('"' + $path + '"'))
+            Start-Process -FilePath $targetExe -Verb RunAs -ArgumentList @('-NoProfile', '-STA', '-File', ('"' + $path + '"'))
         }
         else {
             Start-Process -FilePath $exe -Verb RunAs
@@ -11908,7 +11849,7 @@ function Add-Button {
 Update-JebtoolLoading $script:JebLoadingForm 62 'Đang khởi tạo giao diện Jebtool & bộ máy Theme...' 10
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text            = "Jebtool v1.0.0 — Quản trị Active Directory & Windows Server"
+$form.Text            = "Jebtool v1.1.0 — Quản trị Active Directory & Windows Server"
 $form.ClientSize      = New-Object System.Drawing.Size(1102, 658)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.MinimumSize     = New-Object System.Drawing.Size([Math]::Min(1118, $wa.Width), [Math]::Min(690, $wa.Height))
@@ -11920,7 +11861,7 @@ $form.Font            = $fontMain
 $form.BackColor       = [System.Drawing.Color]::White
 try {
     $procExe = ""
-    try { $procExe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName } catch { }
+    try { $procExe = if ($JebDesktop) {$JebDesktop} else {[System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName} } catch { }
     $baseDir = Get-AppBaseDir
     $candIco = Join-Path $baseDir "Jebtool.ico"
     $candExe = Join-Path $baseDir "Jebtool.exe"
@@ -11952,7 +11893,7 @@ $picHdrLogo.Image     = Get-JebtoolImageFromB64 $script:JebBadgeB64
 $pnlHeader.Controls.Add($picHdrLogo)
 
 $lblHdrTitle = New-Object System.Windows.Forms.Label
-$lblHdrTitle.Text        = "JEBTOOL v1.0.0  —  Quản trị Active Directory & Windows Server"
+$lblHdrTitle.Text        = "JEBTOOL v1.1.0  —  Quản trị Active Directory & Windows Server"
 $lblHdrTitle.UseMnemonic = $false
 $lblHdrTitle.Font        = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
 $lblHdrTitle.ForeColor   = [System.Drawing.Color]::FromArgb(15, 23, 42)
@@ -15632,7 +15573,7 @@ $btnDeploy.Add_Click({
                 1 { $cmd = '"' + $ref + '" ' + $argc }
                 2 {
                     $ext = [System.IO.Path]::GetExtension($leaf).ToLower()
-                    if ($ext -eq '.ps1') { $cmd = 'powershell -NoProfile -ExecutionPolicy Bypass -File "' + $ref + '" ' + $argc }
+                    if ($ext -eq '.ps1') { $cmd = 'powershell -NoProfile -File "' + $ref + '" ' + $argc }
                     else { $cmd = 'call "' + $ref + '" ' + $argc }
                 }
                 3 {
@@ -18740,6 +18681,23 @@ function Update-DataViewsTheme {
     $lblHdrTitle.Invalidate()
     $lblHdrSub.Invalidate()
 
+    if ($script:aiChatBox){
+        $ink=if ($IsThemed){[Drawing.Color]::WhiteSmoke}else{[Drawing.Color]::FromArgb(20,32,53)}
+        $paper=if ($IsThemed){[Drawing.Color]::FromArgb(16,25,40)}else{[Drawing.Color]::White}
+        foreach ($c in $script:aiChatBox,$script:aiRecent,$script:mcpToolList) {
+            $c.BackColor=$paper
+            $c.ForeColor=$ink
+        }
+        foreach ($grid in $script:dnsGrid,$script:monGrid){
+            $grid.BackgroundColor=$paper
+            $grid.DefaultCellStyle.BackColor=$paper
+            $grid.DefaultCellStyle.ForeColor=$ink
+            $grid.DefaultCellStyle.SelectionBackColor=[Drawing.Color]::FromArgb(0,100,202)
+            $grid.DefaultCellStyle.SelectionForeColor=[Drawing.Color]::White
+            $grid.AlternatingRowsDefaultCellStyle.BackColor=if ($IsThemed){[Drawing.Color]::FromArgb(26,39,58)}else{[Drawing.Color]::FromArgb(245,248,252)}
+            $grid.ColumnHeadersDefaultCellStyle.Font=$fontBold
+        }
+    }
     $txtLog.BackColor      = if ($IsThemed) { [System.Drawing.Color]::FromArgb(12, 18, 32) } else { [System.Drawing.Color]::White }
     $txtHelp.BackColor     = if ($IsThemed) { [System.Drawing.Color]::FromArgb(15, 23, 42) } else { [System.Drawing.Color]::White }
     $txtDiskInfo.BackColor = if ($IsThemed) { [System.Drawing.Color]::FromArgb(15, 23, 42) } else { [System.Drawing.Color]::White }
@@ -19290,6 +19248,7 @@ function ConvertTo-JebSecure {
     return (ConvertTo-SecureString $Plain -AsPlainText -Force)
 }
 
+. "$PSScriptRoot/modules/Workers.ps1"
 # --- Tạo tab + mục điều hướng (nằm dưới các mục cũ, thanh trái tự cuộn) ---
 $tabDomain  = New-JebTab "Domain & Site"
 $tabDns     = New-JebTab "DNS"
@@ -19514,105 +19473,20 @@ $btnPcMove.Add_Click({
 # ==============================================================================
 # 2) DNS: quản lý bản ghi kiểu Cloudflare / Nhân Hòa (bảng Type-Name-Value-TTL)
 # ==============================================================================
-[void](Add-Label $tabDns "DNS - Quản lý bản ghi như Cloudflare / Nhân Hòa" 12 8 604 $true 22)
-[void](Add-JebHint $tabDns "Chọn Zone -> xem bảng bản ghi -> thêm/sửa/xóa như trang quản lý tên miền. Nút mẫu nhanh tạo sẵn web / ftp / mail. DNS nội bộ không có Proxy (đám mây cam) nên mọi bản ghi đều là 'Chỉ DNS'." 12 32 604 32)
-$script:dnsServer = Add-JebText $tabDns "DNS Server (để trống = máy này)" 12 68 240 ""
-$script:dnsZone = Add-JebCombo $tabDns "Zone (tên miền)" 268 68 220 @("phatfat.com.vn") $true
-$btnDnsZones = Add-Button $tabDns "Tải Zone" 500 87 116 32
-$script:dnsGrid = Add-JebGrid $tabDns 12 126 604 170 @("Loại", "Tên", "Giá trị", "TTL", "Trạng thái")
-[void](Add-Label $tabDns "Thêm bản ghi mới" 12 304 604 $true 20)
-$script:dnsType = Add-JebCombo $tabDns "Loại" 12 328 110 @("A", "AAAA", "CNAME", "MX", "TXT", "PTR", "NS", "SRV")
-$script:dnsName = Add-JebText $tabDns "Tên (vd: web, ftp, mail, @)" 138 328 160 "web"
-$script:dnsValue = Add-JebText $tabDns "Giá trị (IP / tên máy đích)" 314 328 190 "192.168.1.10"
-$script:dnsTtl = Add-JebText $tabDns "TTL (giây)" 520 328 96 "3600"
-$btnDnsAdd = Add-Button $tabDns "Thêm bản ghi" 12 378 180 34
-$btnDnsDelete = Add-Button $tabDns "Xóa bản ghi đã chọn" 208 378 200 34
-$btnDnsPreset = Add-Button $tabDns "Mẫu nhanh: web + ftp + mail" 424 378 192 34
-[void](Add-Label $tabDns "Tạo Zone & kiểm tra" 12 422 604 $true 20)
-$script:dnsNewZone = Add-JebText $tabDns "Zone mới (vd: phatfat.com.vn hoặc 1.168.192.in-addr.arpa)" 12 446 300 ""
-$script:dnsZoneKind = Add-JebCombo $tabDns "Kiểu Zone" 328 446 170 @("Chính (Primary)", "Dự phòng (Secondary)", "Ngược (Reverse)")
-$script:dnsMaster = Add-JebText $tabDns "IP DNS chính (khi Secondary)" 12 496 240 ""
-$btnDnsCreateZone = Add-Button $tabDns "Tạo Zone" 268 515 150 32
-$btnDnsTest = Add-Button $tabDns "Kiểm tra nslookup 2 chiều" 434 515 182 32
-$script:dnsTestName = Add-JebText $tabDns "Tên/IP cần kiểm tra" 12 556 300 "web.phatfat.com.vn"
-$script:dnsForwarder = Add-JebText $tabDns "Forwarder (vd: 8.8.8.8)" 328 556 180 "8.8.8.8"
-$btnDnsFwd = Add-Button $tabDns "Đặt Forwarder" 524 575 92 32
-[void](Add-JebHint $tabDns "Zone dự phòng (Secondary) giúp DNS vẫn trả lời khi DNS chính hỏng. Zone ngược giúp nslookup từ IP ra tên máy." 12 616 604 30)
+. "$PSScriptRoot/modules/Dns.ps1"
+[void](Add-Label $tabDns "Tạo Zone & kiểm tra" 12 502 604 $true 20)
+$script:dnsNewZone = Add-JebText $tabDns "Zone mới (vd: phatfat.com.vn hoặc 1.168.192.in-addr.arpa)" 12 526 300 ""
+$script:dnsZoneKind = Add-JebCombo $tabDns "Kiểu Zone" 328 526 170 @("Chính (Primary)", "Dự phòng (Secondary)", "Ngược (Reverse)")
+$script:dnsMaster = Add-JebText $tabDns "IP DNS chính (khi Secondary)" 12 576 240 ""
+$btnDnsCreateZone = Add-Button $tabDns "Tạo Zone" 268 595 150 32
+$btnDnsTest = Add-Button $tabDns "Kiểm tra nslookup 2 chiều" 434 595 182 32
+$script:dnsTestName = Add-JebText $tabDns "Tên/IP cần kiểm tra" 12 636 300 ""
+$script:dnsForwarder = Add-JebText $tabDns "Forwarder (vd: 8.8.8.8)" 328 636 180 "8.8.8.8"
+$btnDnsFwd = Add-Button $tabDns "Đặt Forwarder" 524 655 92 32
+[void](Add-JebHint $tabDns "Zone dự phòng (Secondary) giúp DNS vẫn trả lời khi DNS chính hỏng. Zone ngược giúp nslookup từ IP ra tên máy." 12 696 604 30)
 
-function Get-JebDnsParams {
-    $p = @{}
-    if ($script:dnsServer.Text.Trim()) { $p["ComputerName"] = $script:dnsServer.Text.Trim() }
-    return $p
-}
-function Update-JebDnsRecords {
-    if (-not (Test-JebModule "DnsServer" "DNS Server")) { return }
-    $zone = $script:dnsZone.Text.Trim()
-    if (-not $zone) { throw "Chưa chọn Zone." }
-    $p = Get-JebDnsParams
-    $rows = New-Object System.Collections.ArrayList
-    foreach ($r in (Get-DnsServerResourceRecord -ZoneName $zone @p -ErrorAction Stop | Sort-Object RecordType, HostName)) {
-        $data = ""
-        try {
-            $props = $r.RecordData.PSObject.Properties | Where-Object { $_.Name -notin @("PSComputerName") -and $null -ne $_.Value -and "$($_.Value)" -ne "" }
-            $data = (($props | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join "; ")
-        } catch { $data = [string]$r.RecordData }
-        [void]$rows.Add(@([string]$r.RecordType, [string]$r.HostName, $data, [string]$r.TimeToLive, "Chỉ DNS"))
-    }
-    Set-JebRows $script:dnsGrid $rows
-    Write-Log "DNS Zone '$zone': $($rows.Count) bản ghi." "Black"
-}
-$btnDnsZones.Add_Click({
-    Invoke-JebRead "Tải danh sách DNS Zone" {
-        if (-not (Test-JebModule "DnsServer" "DNS Server")) { return }
-        $p = Get-JebDnsParams
-        $zones = @(Get-DnsServerZone @p -ErrorAction Stop | Where-Object { -not $_.IsAutoCreated } | Select-Object -ExpandProperty ZoneName)
-        $script:dnsZone.Items.Clear()
-        foreach ($z in $zones) { [void]$script:dnsZone.Items.Add($z) }
-        if ($zones.Count -gt 0) { $script:dnsZone.SelectedIndex = 0 }
-        Write-Log "Đã tải $($zones.Count) DNS Zone." "Black"
-        Update-JebDnsRecords
-    }
-})
-$script:dnsZone.Add_SelectedIndexChanged({ Invoke-JebRead "Tải bản ghi DNS" { Update-JebDnsRecords } })
-$btnDnsAdd.Add_Click({
-    $summary = "Thêm bản ghi DNS $($script:dnsType.Text) '$($script:dnsName.Text.Trim())' -> '$($script:dnsValue.Text.Trim())' vào Zone '$($script:dnsZone.Text.Trim())'"
-    Invoke-JebAction $summary {
-        if (-not (Test-JebModule "DnsServer" "DNS Server")) { return }
-        $p = Get-JebDnsParams
-        $zone = $script:dnsZone.Text.Trim(); $name = $script:dnsName.Text.Trim(); $val = $script:dnsValue.Text.Trim()
-        $ttl = [TimeSpan]::FromSeconds([int]$script:dnsTtl.Text.Trim())
-        switch ($script:dnsType.Text) {
-            "A"     { Add-DnsServerResourceRecordA -ZoneName $zone -Name $name -IPv4Address $val -TimeToLive $ttl @p -ErrorAction Stop | Out-Null }
-            "AAAA"  { Add-DnsServerResourceRecordAAAA -ZoneName $zone -Name $name -IPv6Address $val -TimeToLive $ttl @p -ErrorAction Stop | Out-Null }
-            "CNAME" { Add-DnsServerResourceRecordCName -ZoneName $zone -Name $name -HostNameAlias $val -TimeToLive $ttl @p -ErrorAction Stop | Out-Null }
-            "MX"    { Add-DnsServerResourceRecordMX -ZoneName $zone -Name $name -MailExchange $val -Preference 10 -TimeToLive $ttl @p -ErrorAction Stop | Out-Null }
-            "TXT"   { Add-DnsServerResourceRecord -ZoneName $zone -Name $name -Txt -DescriptiveText $val -TimeToLive $ttl @p -ErrorAction Stop | Out-Null }
-            "PTR"   { Add-DnsServerResourceRecordPtr -ZoneName $zone -Name $name -PtrDomainName $val -TimeToLive $ttl @p -ErrorAction Stop | Out-Null }
-            "NS"    { Add-DnsServerResourceRecord -ZoneName $zone -Name $name -NS -NameServer $val -TimeToLive $ttl @p -ErrorAction Stop | Out-Null }
-            "SRV"   { Add-DnsServerResourceRecord -ZoneName $zone -Name $name -Srv -DomainName $val -Priority 0 -Weight 5 -Port 443 -TimeToLive $ttl @p -ErrorAction Stop | Out-Null }
-        }
-        Write-Log "Đã thêm bản ghi $($script:dnsType.Text) $name -> $val." "Green"
-        Update-JebDnsRecords
-    }
-})
-$btnDnsDelete.Add_Click({
-    $summary = "Xóa bản ghi DNS đã chọn trong Zone '$($script:dnsZone.Text.Trim())'"
-    Invoke-JebAction $summary {
-        if (-not (Test-JebModule "DnsServer" "DNS Server")) { return }
-        if ($script:dnsGrid.SelectedRows.Count -eq 0) { throw "Hãy chọn 1 bản ghi trong bảng." }
-        $type = [string]$script:dnsGrid.SelectedRows[0].Cells[0].Value
-        $name = [string]$script:dnsGrid.SelectedRows[0].Cells[1].Value
-        if (-not (Confirm-Msg "Xóa bản ghi $type '$name' khỏi Zone $($script:dnsZone.Text.Trim())?" "Xác nhận xóa DNS" "Warning")) { return }
-        $p = Get-JebDnsParams
-        $recs = @(Get-DnsServerResourceRecord -ZoneName $script:dnsZone.Text.Trim() -Name $name -RRType $type @p -ErrorAction Stop)
-        foreach ($rec in $recs) {
-            Remove-DnsServerResourceRecord -ZoneName $script:dnsZone.Text.Trim() -InputObject $rec -Force @p -ErrorAction Stop
-        }
-        Write-Log "Đã xóa bản ghi $type $name." "Green"
-        Update-JebDnsRecords
-    }
-})
 $btnDnsPreset.Add_Click({
+    if (!$dnsZone.Text.Trim() -or $dnsType.Text -ne 'A' -or [uri]::CheckHostName($dnsValue.Text.Trim()) -ne 'IPv4'){Show-Msg 'Chọn vùng và điền địa chỉ IPv4 cho bản ghi A.' 'DNS' 'Warning'; return}
     $summary = "Tạo nhanh 3 bản ghi A: web, ftp, mail trỏ về '$($script:dnsValue.Text.Trim())' trong Zone '$($script:dnsZone.Text.Trim())'"
     Invoke-JebAction $summary {
         if (-not (Test-JebModule "DnsServer" "DNS Server")) { return }
@@ -19917,12 +19791,13 @@ $btnFtpLimit.Add_Click({
 # ==============================================================================
 # 5) VPN & REMOTE: VPN Client-to-Site / Site-to-Site, Remote Desktop kiểu UltraView
 # ==============================================================================
-[void](Add-Label $tabVpn "VPN & Điều khiển từ xa (kiểu UltraView)" 12 8 604 $true 22)
-[void](Add-JebHint $tabVpn "Remote: máy đích bấm 'Bật cho phép điều khiển', máy điều khiển nhập tên/IP máy đích rồi bấm Kết nối - đơn giản như UltraView, dùng Remote Desktop sẵn của Windows. VPN: nhân viên ở nhà dùng Client-to-Site, 2 chi nhánh dùng Site-to-Site." 12 32 604 40)
+[void](Add-Label $tabVpn "Hỗ trợ từ xa và VPN" 12 8 604 $true 22)
+[void](Add-JebHint $tabVpn "Hỗ trợ bằng mã • Hai bên mở Quick Assist. Người hỗ trợ tạo mã, người nhận nhập mã và duyệt chia sẻ. Remote Desktop dùng tài khoản Windows, cần máy đích bật RDP." 12 32 604 40)
 $script:remoteMyId = Add-Label $tabVpn "Máy này: chưa kiểm tra." 12 76 604 $true 20
-$btnRemoteInfo = Add-Button $tabVpn "Xem thông tin máy này" 12 100 200 32
-$btnRemoteEnable = Add-Button $tabVpn "Bật cho phép điều khiển máy này" 228 100 260 32
-$btnQuickAssist = Add-Button $tabVpn "Mở Quick Assist" 504 100 112 32
+$btnRemoteInfo = Add-Button $tabVpn "Thông tin máy" 12 100 152 32
+$btnRemoteEnable = Add-Button $tabVpn "Cài đặt RDP" 172 100 172 32
+$btnQuickAssist = Add-Button $tabVpn "Quick Assist" 352 100 128 32
+$btnAssistLan=Add-Button $tabVpn "Mời qua LAN" 488 100 128 32
 $script:remoteHost = Add-JebText $tabVpn "Máy đích (tên hoặc IP)" 12 142 260 ""
 $script:remoteUser = Add-JebText $tabVpn "Tài khoản đăng nhập (tùy chọn)" 288 142 220 ""
 $btnRemoteConnect = Add-Button $tabVpn "Kết nối" 524 161 92 34
@@ -19956,27 +19831,60 @@ $btnRemoteInfo.Add_Click({
     }
 })
 $btnRemoteEnable.Add_Click({
-    Invoke-JebAction "Bật Remote Desktop (NLA) + mở tường lửa cho máy này" {
-        Set-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server" -Name fDenyTSConnections -Value 0 -ErrorAction Stop
-        Set-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" -Name UserAuthentication -Value 1 -ErrorAction Stop
-        Enable-NetFirewallRule -DisplayGroup "Remote Desktop" -ErrorAction SilentlyContinue
-        Write-Log "Đã bật Remote Desktop cho $env:COMPUTERNAME. Máy khác nhập tên/IP máy này rồi bấm Kết nối." "Green"
+    Invoke-JebRead 'Cài đặt RDP' {
+        Start-Process -FilePath (Join-Path ([Environment]::SystemDirectory) 'SystemPropertiesRemote.exe') -ErrorAction Stop
     }
 })
 $btnQuickAssist.Add_Click({
-    Invoke-JebRead "Mở Quick Assist" { Start-Process "ms-quick-assist:" -ErrorAction Stop }
-})
-$btnRemoteConnect.Add_Click({
-    Invoke-JebRead "Kết nối Remote Desktop" {
-        $hostName = $script:remoteHost.Text.Trim()
-        if (-not $hostName) { throw "Chưa nhập tên/IP máy đích." }
-        $args = "/v:$hostName"
-        if ($script:remoteUser.Text.Trim()) {
-            cmdkey /generic:"TERMSRV/$hostName" /user:$($script:remoteUser.Text.Trim()) | Out-Null
-        }
-        Start-Process "mstsc.exe" -ArgumentList $args -ErrorAction Stop
-        Write-Log "Đang mở Remote Desktop tới $hostName." "Black"
+    Invoke-JebRead 'Quick Assist' {
+        if (!(Test-Path 'Registry::HKEY_CLASSES_ROOT\ms-quick-assist')){throw 'Máy chưa có Quick Assist. Dùng Mời qua LAN nếu có Windows Remote Assistance.'}
+        Start-Process 'ms-quick-assist:' -ErrorAction Stop
     }
+})
+$btnAssistLan.Add_Click({
+    Invoke-JebRead 'Windows Remote Assistance' {
+        $app=Join-Path ([Environment]::SystemDirectory) 'msra.exe'
+        if (!(Test-Path -LiteralPath $app)){throw 'Máy chưa có Windows Remote Assistance.'}
+        Start-Process $app -ErrorAction Stop
+    }
+})
+function Get-JebRdpAddress([string]$Target) {
+    if ($Target -match '[\s/@\\"]' -or [uri]::CheckHostName($Target) -eq 'Unknown'){throw 'Chỉ nhập tên máy hoặc địa chỉ IP.'}
+    if ([uri]::CheckHostName($Target) -eq 'IPv6'){return '['+$Target.Trim('[',']')+']'}
+    $Target
+}
+$btnRemoteConnect.Add_Click({
+    Invoke-JebRead 'Remote Desktop' {
+        $target=Get-JebRdpAddress $script:remoteHost.Text.Trim()
+        $userName=$script:remoteUser.Text.Trim()
+        if ($userName -match '[\r\n]'){throw 'Tài khoản không hợp lệ.'}
+        $mstsc=Join-Path ([Environment]::SystemDirectory) 'mstsc.exe'
+        if (!$userName) {Start-Process $mstsc -ArgumentList "/v:$target",'/prompt' -ErrorAction Stop;return}
+        $path=Join-Path ([IO.Path]::GetTempPath()) ("jebtool-"+[guid]::NewGuid()+".rdp")
+        [IO.File]::WriteAllLines($path,[string[]]@("full address:s:$target","username:s:$userName",'prompt for credentials:i:1','authentication level:i:1','redirectclipboard:i:0'),[Text.Encoding]::Unicode)
+        try {
+            $child=Start-Process $mstsc -ArgumentList ('"'+$path+'"') -PassThru -ErrorAction Stop
+            $script:rdpFiles[$path]=$child
+            $rdpTimer.Start()
+        } catch {[IO.File]::Delete($path);throw}
+    }
+})
+$script:rdpFiles=@{}
+$rdpTimer=[Windows.Forms.Timer]::new()
+$rdpTimer.Interval=5000
+$rdpTimer.Add_Tick({
+    foreach($path in @($script:rdpFiles.Keys)){
+        if ($script:rdpFiles[$path].HasExited){
+            [IO.File]::Delete($path)
+            $script:rdpFiles[$path].Dispose()
+            $script:rdpFiles.Remove($path)
+        }
+    }
+    if (!$script:rdpFiles.Count){$rdpTimer.Stop()}
+})
+$form.Add_FormClosed({
+    $rdpTimer.Dispose()
+    foreach ($path in $script:rdpFiles.Keys){try{[IO.File]::Delete($path)}catch{}}
 })
 $btnRemoteGrant.Add_Click({
     $summary = "Thêm '$($script:remoteGrantUser.Text.Trim())' vào nhóm Remote Desktop Users của máy này"
@@ -20054,10 +19962,10 @@ $btnS2sList.Add_Click({
 
 # ==============================================================================
 # 6) GIÁM SÁT kiểu Zabbix: host, ping/cổng/dịch vụ, ngưỡng Performance Monitor,
-#    cảnh báo + phương án xử lý, tự quét 24/7, lưu lịch sử CSV
+#    cảnh báo + phương án xử lý, tự quét, lưu lịch sử CSV
 # ==============================================================================
-[void](Add-Label $tabMonitor "Giám sát hệ thống (kiểu Zabbix)" 12 8 604 $true 22)
-[void](Add-JebHint $tabMonitor "Thêm máy cần giám sát (mỗi dòng 1 máy), bấm Quét ngay hoặc bật Tự quét 24/7. Ngưỡng cảnh báo lấy theo bảng Performance Monitor: CPU > 85%, RAM trống < 5%, Pages/sec > 20, Disk Time > 50%, hàng đợi đĩa > 2, mạng > 30%." 12 32 604 40)
+[void](Add-Label $tabMonitor "Giám sát hệ thống" 12 8 604 $true 22)
+[void](Add-JebHint $tabMonitor "Nhập từng máy trên một dòng. Quét ngay để kiểm tra kết nối và hiệu năng. Cuộn xuống để kết nối Zabbix và nhận email cảnh báo." 12 32 604 40)
 [void](Add-Label $tabMonitor "Danh sách máy (mỗi dòng: Tên/IP)" 12 76 300 $true 18)
 $script:monHosts = New-Object System.Windows.Forms.TextBox
 $script:monHosts.Location = New-Object System.Drawing.Point(12, 96)
@@ -20069,7 +19977,7 @@ $tabMonitor.Controls.Add($script:monHosts)
 $script:monPorts = Add-JebText $tabMonitor "Cổng kiểm tra (cách nhau dấu phẩy)" 328 76 288 "3389,80,53"
 $script:monInterval = Add-JebCombo $tabMonitor "Tự quét mỗi" 328 126 140 @("30 giây", "1 phút", "5 phút")
 $script:monAuto = New-Object System.Windows.Forms.CheckBox
-$script:monAuto.Text = "Tự quét 24/7"
+$script:monAuto.Text = "Tự quét"
 $script:monAuto.Location = New-Object System.Drawing.Point(484, 152)
 $script:monAuto.Size = New-Object System.Drawing.Size(132, 24)
 $script:monAuto.Font = $fontBold
@@ -20095,10 +20003,10 @@ function Get-JebMonLevel {
         return "Tốt"
     }
 }
-function Invoke-JebMonitorScan {
-    $rows = New-Object System.Collections.ArrayList
-    $hosts = @($script:monHosts.Text -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-    $ports = @($script:monPorts.Text -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ -match "^\d+$" })
+function Get-JebMonitorRows($Config) {
+    $rows=New-Object Collections.ArrayList
+    $hosts=if (!$Config.LocalOnly){$Config.Targets}
+    $ports=@($Config.Ports -split ','|ForEach-Object {$_.Trim()}|Where-Object {$_ -match '^\d{1,5}$' -and [int]$_ -gt 0 -and [int]$_ -le 65535})
     foreach ($h in $hosts) {
         $ping = Test-Connection -ComputerName $h -Count 1 -Quiet -ErrorAction SilentlyContinue
         if ($ping) {
@@ -20130,11 +20038,17 @@ function Invoke-JebMonitorScan {
         $availPct = if ($totalRam -gt 0) { [Math]::Round(([double]$mem.AvailableBytes / $totalRam) * 100, 1) } else { 0 }
         $cpuPct = [double]$cpu.PercentProcessorTime
         [void]$rows.Add(@("Máy này - CPU % Processor Time", "$cpuPct%", "< 85%", (Get-JebMonLevel $cpuPct 70 85), "Tìm tiến trình ăn CPU; nâng cấp/thêm CPU nếu kéo dài"))
+        foreach ($prop in 'PercentPrivilegedTime','PercentUserTime') {
+            if ($null -ne $cpu.$prop){[void]$rows.Add(@("CPU • $prop","$($cpu.$prop)%","< 85%",(Get-JebMonLevel $cpu.$prop 70 85),"Kiểm tra tiến trình dùng CPU"))}
+        }
+        foreach ($w in @(Get-CimInstance Win32_PerfFormattedData_PerfNet_ServerWorkQueues -ErrorAction SilentlyContinue | Where-Object {$_.Name -ne '_Total'})) {
+            if ($null -ne $w.QueueLength){[void]$rows.Add(@("Work queue • $($w.Name)",[string]$w.QueueLength,"< 4",(Get-JebMonLevel $w.QueueLength 4 8),"Kiểm tra tải máy chủ"))}
+        }
         $queue = [double]$sys.ProcessorQueueLength
         [void]$rows.Add(@("Máy này - Processor Queue Length", "$queue", "< 10", (Get-JebMonLevel $queue 5 10), "CPU quá tải: giảm tải hoặc thêm CPU"))
         [void]$rows.Add(@("Máy này - RAM trống", "$availPct%", "> 5% tổng RAM", (Get-JebMonLevel $availPct 10 5 $false), "Tìm tiến trình ăn RAM; thêm RAM"))
         $pages = [double]$mem.PagesPersec
-        [void]$rows.Add(@("Máy này - Pages/sec", "$pages", "0 - 20", (Get-JebMonLevel $pages 20 50), "Thiếu RAM gây paging: tìm tiến trình gây paging, thêm RAM"))
+        [void]$rows.Add(@("Máy này - Pages/sec", "$pages", "0 - 20", (Get-JebMonLevel $pages 21 50), "Thiếu RAM gây paging: tìm tiến trình gây paging, thêm RAM"))
         $committed = [Math]::Round([double]$mem.CommittedBytes / 1GB, 2)
         $physGb = [Math]::Round($totalRam / 1GB, 2)
         $commitLevel = if ($committed -gt $physGb) { "NGUY HIỂM" } elseif ($committed -gt ($physGb * 0.85)) { "Cảnh báo" } else { "Tốt" }
@@ -20144,10 +20058,12 @@ function Invoke-JebMonitorScan {
         foreach ($disk in @(Get-CimInstance Win32_PerfFormattedData_PerfDisk_PhysicalDisk -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne "_Total" })) {
             $dt = [double]$disk.PercentDiskTime
             [void]$rows.Add(@("Đĩa $($disk.Name) - % Disk Time", "$dt%", "< 50%", (Get-JebMonLevel $dt 50 80), "Kiểm tra paging; nâng cấp hệ thống đĩa (SSD)"))
+            [void]$rows.Add(@("Đĩa $($disk.Name) • Bytes/s","$($disk.DiskBytesPersec)","Theo tải","Tham khảo","Đối chiếu lịch sử"))
             $dq = [double]$disk.CurrentDiskQueueLength
-            [void]$rows.Add(@("Đĩa $($disk.Name) - Disk Queue Length", "$dq", "0 - 2", (Get-JebMonLevel $dq 2 4), "Đĩa nghẽn: nâng cấp đĩa hoặc tách tải"))
+            [void]$rows.Add(@("Đĩa $($disk.Name) - Disk Queue Length", "$dq", "0 - 2", (Get-JebMonLevel $dq 3 4), "Đĩa nghẽn: nâng cấp đĩa hoặc tách tải"))
         }
         foreach ($nic in @(Get-CimInstance Win32_PerfFormattedData_Tcpip_NetworkInterface -ErrorAction SilentlyContinue)) {
+            [void]$rows.Add(@("Mạng $($nic.Name) • Bytes/s","$($nic.BytesTotalPersec)","Theo tải","Tham khảo","Gửi $($nic.BytesSentPersec) • Nhận $($nic.BytesReceivedPersec)"))
             $bw = [double]$nic.CurrentBandwidth
             if ($bw -le 0) { continue }
             $util = [Math]::Round((([double]$nic.BytesTotalPersec * 8) / $bw) * 100, 1)
@@ -20157,6 +20073,10 @@ function Invoke-JebMonitorScan {
     catch {
         [void]$rows.Add(@("Máy này - Hiệu năng", "Không đo được: $($_.Exception.Message)", "-", "Cảnh báo", "Chạy Jebtool bằng quyền Administrator"))
     }
+    return ,$rows
+}
+. "$PSScriptRoot/modules/Monitoring.ps1"
+function Show-JebMonitorRows($rows) {
     Set-JebRows $script:monGrid $rows
     $script:MonLastRows = @($rows)
     $bad = @($rows | Where-Object { $_[3] -eq "NGUY HIỂM" }).Count
@@ -20177,10 +20097,10 @@ function Invoke-JebMonitorScan {
     } catch { }
 }
 $btnMonScan.Add_Click({ Invoke-JebRead "Quét giám sát" { Invoke-JebMonitorScan } })
-$btnMonLocal.Add_Click({ Invoke-JebRead "Đo hiệu năng máy này" { Invoke-JebMonitorScan } })
+$btnMonLocal.Add_Click({ Invoke-JebRead "Đo hiệu năng máy này" { Invoke-JebMonitorScan -LocalOnly } })
 $btnMonReport.Add_Click({
     Invoke-JebRead "Xuất báo cáo giám sát" {
-        if ($script:MonLastRows.Count -eq 0) { Invoke-JebMonitorScan }
+        if (!$script:MonLastRows.Count -or $script:jebTasks.ContainsKey('Monitor')) {throw 'Vui lòng quét và đợi có kết quả trước khi xuất.'}
         $dir = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Jebtool-Monitoring"
         if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
         $file = Join-Path $dir ("bao-cao-giam-sat-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".txt")
@@ -20196,11 +20116,12 @@ $btnMonReport.Add_Click({
         Start-Process "notepad.exe" -ArgumentList $file
     }
 })
-$script:MonTimer.Add_Tick({ try { Invoke-JebMonitorScan } catch { } })
+$script:MonTimer.Add_Tick({ try { Invoke-JebMonitorScan } catch { $monStatus.Text=$_.Exception.Message } })
 $script:monAuto.Add_CheckedChanged({
     if ($script:monAuto.Checked) {
         $script:MonTimer.Interval = switch ($script:monInterval.SelectedIndex) { 0 { 30000 } 1 { 60000 } 2 { 300000 } }
         $script:MonTimer.Start()
+        Invoke-JebMonitorScan
         Write-Log "[GIÁM SÁT] Đã bật tự quét 24/7 mỗi $($script:monInterval.Text) (khi Jebtool còn mở)." "Green"
     } else {
         $script:MonTimer.Stop()
@@ -20395,11 +20316,12 @@ $btnMailTest.Add_Click({
 # 8) AI & MCP: chat AI bằng API key riêng (giao diện kiểu Tanka AI),
 #    MCP client kết nối MCP Server qua stdio (initialize / tools/list / tools/call)
 # ==============================================================================
-$tabAi.AutoScroll = $false
+$tabAi.AutoScroll = $true
 $script:AiDir = Join-Path $env:APPDATA "Jebtool"
 if (-not (Test-Path $script:AiDir)) { New-Item -ItemType Directory -Path $script:AiDir -Force | Out-Null }
 $script:AiSettingsFile = Join-Path $script:AiDir "ai-settings.json"
 $script:McpConfigFile = Join-Path $script:AiDir "mcp.json"
+$script:McpPrivateFile = Join-Path $script:AiDir "mcp.dpapi"
 $script:AiHistory = New-Object System.Collections.ArrayList
 $script:McpProcess = $null
 $script:McpTools = @()
@@ -20459,7 +20381,6 @@ $pnlAiChat.Controls.Add($script:aiInput)
 $btnAiSend = Add-Button $pnlAiChat "Gửi" 296 384 56 30
 $btnAiClear = Add-Button $pnlAiChat "Xóa chat" 360 384 60 30
 $btnAiSend.Font = $fontBold; $btnAiClear.Font = $fontMain
-[void](Add-JebHint $pnlAiChat "Enter để gửi. Chưa có API key? Bấm Cài đặt AI, chọn nhà cung cấp, dán key của bạn rồi Lưu." 12 416 408 28)
 
 $pnlAiSettings = New-Object System.Windows.Forms.Panel
 $pnlAiSettings.Location = New-Object System.Drawing.Point(192, 8)
@@ -20471,7 +20392,7 @@ $tabAi.Controls.Add($pnlAiSettings)
 [void](Add-Label $pnlAiSettings "Cài đặt AI" 12 10 400 $true 22)
 $script:aiProvider = Add-JebCombo $pnlAiSettings "Nhà cung cấp" 12 40 400 @("OpenAI", "DeepSeek", "Gemini (AI Studio)", "Groq", "Grok", "NVIDIA NIM", "Claude (Anthropic)", "OpenRouter", "ZenMux", "Z.AI (GLM)", "Mistral", "Cloudflare Workers AI", "Ollama (máy này, không cần key)", "Tùy chỉnh (OpenAI-compatible)")
 $script:aiBaseUrl = Add-JebText $pnlAiSettings "Endpoint" 12 90 400 "https://api.openai.com/v1/chat/completions"
-$script:aiModel = Add-JebCombo $pnlAiSettings "Model" 12 140 400 @("gpt-6.3-astra","gpt-6.2-astra","gpt-6.2-sol","gpt-6.1-sol","gpt-6.1-terra","gpt-6-astra","gpt-6-luna","gpt-5.6-sol","gpt-5.6-terra","gpt-5.6-luna","gpt-5.5","gpt-5.5-pro") $true
+$script:aiModel = Add-JebCombo $pnlAiSettings "Model" 12 140 400 @("gpt-6.2-sol","gpt-6.3-astra","gpt-6.2-astra","gpt-6.1-sol","gpt-6.1-terra","gpt-6-astra","gpt-6-luna","gpt-5.6-sol","gpt-5.6-terra","gpt-5.6-luna","gpt-5.5","gpt-5.5-pro") $true
 $script:aiKey = Add-JebText $pnlAiSettings "API Key" 12 190 400 "" $true
 $script:aiUseMonitor = New-Object System.Windows.Forms.CheckBox
 $script:aiUseMonitor.Text = "Cho AI xem kết quả giám sát gần nhất khi trả lời"
@@ -20495,7 +20416,7 @@ $pnlMcp.AutoScroll = $true
 $tabAi.Controls.Add($pnlMcp)
 [void](Add-Label $pnlMcp "MCP - Kết nối công cụ cho AI" 12 10 400 $true 24)
 [void](Add-Label $pnlMcp "Jev (TypeSafe) - jev-latest - gác cổng MCP" 12 38 400 $true 20)
-[void](Add-JebHint $pnlMcp "Trước khi chạy tool MCP, Jev đánh giá: cho chạy, hỏi bạn, hoặc chặn. Xóa/ghi file/chạy lệnh luôn hỏi bạn. Jev lỗi thì hỏi bạn, không tự cho chạy." 12 60 400 36)
+[void](Add-JebHint $pnlMcp "Jev là tùy chọn. Nếu nhập key Jev, tên và tham số công cụ được gửi cho TypeSafe để đánh giá. Nếu để trống, bạn duyệt từng lần gọi." 12 60 400 36)
 $script:jevKey = Add-JebText $pnlMcp "Key Jev (TypeSafe)" 12 102 192 "" $true
 $btnJevSave = Add-Button $pnlMcp "Lưu key Jev" 220 121 192 30
 $btnJevCheck = Add-Button $pnlMcp "Kiểm tra API Key" 12 159 192 34
@@ -20574,29 +20495,19 @@ function Add-JebChatBubble {
     $script:aiChatBox.SelectionStart = $script:aiChatBox.TextLength
     $script:aiChatBox.SelectionLength = 0
     if ($Who -eq "Bạn") {
-        $script:aiChatBox.SelectionColor = [System.Drawing.Color]::FromArgb(29, 78, 216)
+        $script:aiChatBox.SelectionColor = if ($script:aiChatBox.BackColor.GetBrightness() -lt 0.5){[Drawing.Color]::LightSkyBlue}else{[Drawing.Color]::FromArgb(29,78,216)}
         $script:aiChatBox.SelectionAlignment = "Right"
     } else {
-        $script:aiChatBox.SelectionColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+        $script:aiChatBox.SelectionColor = $script:aiChatBox.ForeColor
         $script:aiChatBox.SelectionAlignment = "Left"
     }
-    $script:aiChatBox.SelectionFont = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold)
-    $script:aiChatBox.AppendText("$Who`r`n")
+    $script:aiChatBox.SelectionFont = $fontBold
+    $script:aiChatBox.SelectedText=("$Who`r`n")
     $script:aiChatBox.SelectionStart = $script:aiChatBox.TextLength
     $script:aiChatBox.SelectionLength = 0
-    $script:aiChatBox.SelectionFont = New-Object System.Drawing.Font("Segoe UI", 10)
-    $script:aiChatBox.AppendText("$Text`r`n`r`n")
+    $script:aiChatBox.SelectionFont = $fontMain
+    $script:aiChatBox.SelectedText=("$Text`r`n`r`n")
     $script:aiChatBox.ScrollToCaret()
-}
-function Remove-JebMarkdown {
-    param([string]$Text)
-    if (-not $Text) { return "" }
-    $t = $Text -replace "(?m)^\s{0,3}#{1,6}\s*", ""
-    $t = $t -replace "\*\*(.+?)\*\*", '$1'
-    $t = $t -replace "(?m)^\s*[-*]\s+", "- "
-    $t = $t -replace "[\u2600-\u27BF\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]", ""
-    $t = $t -replace '`', ''
-    return $t.Trim()
 }
 function Save-JebAiSettings {
     $keyEnc = ""
@@ -20637,7 +20548,7 @@ function Set-JebAiModels {
 
 function Get-JebAiCatalog {
     return [ordered]@{
-        "OpenAI" = @{ url = "https://api.openai.com/v1/chat/completions"; models = @("gpt-6.3-astra","gpt-6.2-astra","gpt-6.2-sol","gpt-6.1-sol","gpt-6.1-terra","gpt-6-astra","gpt-6-luna","gpt-5.6-sol","gpt-5.6-terra","gpt-5.6-luna","gpt-5.5","gpt-5.5-pro") }
+        "OpenAI" = @{ url = "https://api.openai.com/v1/chat/completions"; models = @("gpt-6.2-sol","gpt-6.3-astra","gpt-6.2-astra","gpt-6.1-sol","gpt-6.1-terra","gpt-6-astra","gpt-6-luna","gpt-5.6-sol","gpt-5.6-terra","gpt-5.6-luna","gpt-5.5","gpt-5.5-pro") }
         "DeepSeek" = @{ url = "https://api.deepseek.com/chat/completions"; models = @("deepseek-v4.1-flash-1017","deepseek-flash","DeepSeek-V4-Pro-0813") }
         "Gemini (AI Studio)" = @{ url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"; models = @("gemini-4-carbon","gemini-4-neon","gemini-helium","gemini-4-hydrogen","gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash-lite","gemini-3.1-pro-preview","gemini-3.1-flash-lite") }
         "Groq" = @{ url = "https://api.groq.com/openai/v1/chat/completions"; models = @("openai/gpt-oss-120b","openai/gpt-oss-20b","qwen/qwen3.8-27b") }
@@ -20674,115 +20585,15 @@ $btnAiBack.Add_Click({ Show-JebAiPanel "chat" })
 $btnMcpBack.Add_Click({ Show-JebAiPanel "chat" })
 $btnAiClear.Add_Click({
     $script:AiHistory.Clear()
+    $script:aiRecent.Items.Clear()
     $script:aiChatBox.Clear()
 })
 $btnAiSave.Add_Click({ Invoke-JebRead "Lưu cài đặt AI" { Save-JebAiSettings; Show-JebAiPanel "chat" } })
-$btnAiTest.Add_Click({
-    Invoke-JebRead "Kiểm tra kết nối AI" {
-        $headers = @{}
-        $modelsUrl = ($script:aiBaseUrl.Text.Trim() -replace "/chat/completions$","" -replace "/messages$","").TrimEnd('/') + "/models"
-        if ($script:aiBaseUrl.Text -like "*api.anthropic.com*") {
-            $headers["x-api-key"] = $script:aiKey.Text
-            $headers["anthropic-version"] = "2023-06-01"
-        } elseif ($script:aiKey.Text) { $headers["Authorization"] = "Bearer " + $script:aiKey.Text }
-        $r = Invoke-RestMethod -Method Get -Uri $modelsUrl -Headers $headers -TimeoutSec 30 -ErrorAction Stop
-        $ids = @($r.data | ForEach-Object { [string]$_.id } | Where-Object { $_ } | Sort-Object)
-        if ($ids.Count -eq 0) { throw "Nhà cung cấp không trả model nào cho key này." }
-        $current = $script:aiModel.Text.Trim()
-        Set-JebAiModels $ids
-        if ($ids -contains $current) { $script:aiModel.Text = $current; $script:aiModelQuick.Text = $current }
-        Write-Log "Đã tải $($ids.Count) model từ $($script:aiProvider.Text)." "Green"
-        Show-Msg "Đã tải $($ids.Count) model mới nhất từ $($script:aiProvider.Text). Chọn model trong danh sách." "Jebtool AI"
-    }
-})
-
-$btnAiCheckKey.Add_Click({
-    Invoke-JebRead "Kiểm tra API Key" {
-        if (-not $script:aiKey.Text.Trim()) { throw "Nhập API key trước khi kiểm tra." }
-        $headers = @{}
-        $modelsUrl = ($script:aiBaseUrl.Text.Trim() -replace "/chat/completions$","" -replace "/messages$","").TrimEnd('/') + "/models"
-        if ($script:aiBaseUrl.Text -like "*api.anthropic.com*") {
-            $headers["x-api-key"] = $script:aiKey.Text.Trim()
-            $headers["anthropic-version"] = "2023-06-01"
-        } else { $headers["Authorization"] = "Bearer " + $script:aiKey.Text.Trim() }
-        try {
-            $null = Invoke-RestMethod -Method Get -Uri $modelsUrl -Headers $headers -TimeoutSec 15 -ErrorAction Stop
-            Show-Msg "API key đúng ($($script:aiProvider.Text))." "Jebtool AI"
-            Write-Log "API key $($script:aiProvider.Text) hợp lệ." "Green"
-        } catch {
-            $status = 0
-            if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode }
-            if ($status -eq 401 -or $status -eq 403) { Show-Msg "API key sai ($($script:aiProvider.Text))." "Jebtool AI" "Warning" }
-            else { Show-Msg "Lỗi mạng khi kiểm tra key: $($_.Exception.Message)" "Jebtool AI" "Warning" }
-        }
-    }
-})
-function Send-JebAiMessage {
-    $text = $script:aiInput.Text.Trim()
-    if (-not $text) { return }
-    $model = $script:aiModelQuick.Text.Trim()
-    if (-not $model) { $model = $script:aiModel.Text.Trim() }
-    $isOllama = ($script:aiProvider.Text -like "Ollama*")
-    if (-not $script:aiKey.Text -and -not $isOllama) {
-        Show-Msg "Bạn chưa nhập API key.`r`n`r`nBấm 'Cài đặt AI', chọn nhà cung cấp, dán API key của bạn rồi Lưu. Hoặc chọn Ollama để chạy AI ngay trên máy, không cần key." "Jebtool AI" "Information"
-        Show-JebAiPanel "settings"
-        return
-    }
-    $script:aiInput.Clear()
-    Add-JebChatBubble "Bạn" $text
-    if ($script:aiRecent.Items.Count -eq 0 -or $script:aiRecent.Items[0] -ne $text) {
-        $script:aiRecent.Items.Insert(0, $(if ($text.Length -gt 34) { $text.Substring(0, 34) + "…" } else { $text }))
-    }
-    [void]$script:AiHistory.Add(@{ role = "user"; content = $text })
-    try {
-        $form.Cursor = [System.Windows.Forms.Cursors]::WaitCursor
-        $system = "Bạn là trợ lý quản trị Windows Server trong Jebtool. Trả lời bằng tiếng Việt tự nhiên, ngắn gọn, đúng thuật ngữ AD DS, OU, GPO, DNS, DHCP, IIS, FTP, VPN, Backup, giám sát. Khi hướng dẫn thao tác, chỉ rõ bấm tab/nút nào trong Jebtool. Không bịa số liệu hệ thống; nếu chưa có dữ liệu, nói rõ cần quét/kiểm tra trước."
-        if ($script:aiUseMonitor.Checked -and $script:MonLastRows.Count -gt 0) {
-            $summary = ($script:MonLastRows | ForEach-Object { "$($_[0]): $($_[1]) (ngưỡng $($_[2]), $($_[3]))" }) -join "; "
-            $system += " Kết quả giám sát gần nhất trên máy này: $summary"
-        }
-        $messages = @(@{ role = "system"; content = $system }) + @($script:AiHistory)
-        $endpoint = $script:aiBaseUrl.Text.Trim()
-        if ($endpoint -like "*api.anthropic.com*") {
-            $chatMessages = @($script:AiHistory | ForEach-Object { @{ role = $_.role; content = $_.content } })
-            $body = @{ model = $model; max_tokens = 2048; system = $system; messages = $chatMessages } | ConvertTo-Json -Depth 6
-            $headers = @{ "Content-Type" = "application/json"; "x-api-key" = $script:aiKey.Text.Trim(); "anthropic-version" = "2023-06-01" }
-            $r = Invoke-RestMethod -Method Post -Uri $endpoint -Headers $headers `
-                -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 120 -ErrorAction Stop
-            $reply = Remove-JebMarkdown ([string]($r.content | Where-Object { $_.type -eq "text" } | Select-Object -First 1).text)
-        } else {
-            if ($endpoint -notlike "*/chat/completions") { $endpoint = $endpoint.TrimEnd('/') + "/chat/completions" }
-            $body = @{ model = $model; messages = $messages; temperature = 0.4 } | ConvertTo-Json -Depth 6
-            $headers = @{ "Content-Type" = "application/json" }
-            if ($script:aiKey.Text) { $headers["Authorization"] = "Bearer " + $script:aiKey.Text.Trim() }
-            $r = Invoke-RestMethod -Method Post -Uri $endpoint -Headers $headers `
-                -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 120 -ErrorAction Stop
-            $reply = Remove-JebMarkdown ([string]$r.choices[0].message.content)
-        }
-        if (-not $reply) { $reply = "AI không trả về nội dung. Hãy thử lại hoặc đổi model." }
-        [void]$script:AiHistory.Add(@{ role = "assistant"; content = $reply })
-        Add-JebChatBubble "Jebtool AI" $reply
-    }
-    catch {
-        Add-JebChatBubble "Jebtool AI" ("Chưa gọi được AI: " + $_.Exception.Message + "`r`nKiểm tra lại API key, model và mạng trong Cài đặt AI.")
-        Write-Log "[LỖI] Gọi AI thất bại: $($_.Exception.Message)" "Red"
-    }
-    finally { $form.Cursor = [System.Windows.Forms.Cursors]::Default }
-}
-$btnAiSend.Add_Click({ Send-JebAiMessage })
-$script:aiInput.Add_KeyDown({
-    param($sender, $e)
-    if ($e.KeyCode -eq [System.Windows.Forms.Keys]::Enter) {
-        $e.SuppressKeyPress = $true
-        Send-JebAiMessage
-    }
-})
-
-
+. "$PSScriptRoot/modules/Ai.ps1"
 
 function Update-JebMcpAgentConfig {
-    $exe = (Get-Process -Id $PID).Path
-    if (-not $exe) { $exe = "Jebtool-v1.0.0.exe" }
+    $exe = $JebDesktop
+    if (-not $exe) { $script:mcpAgentConfig.Text = ''; $script:mcpAgentLocation.Text = 'Mở Jebtool.exe để lấy cấu hình MCP.';return }
     $agent = $script:mcpAgent.Text
     if ($agent -eq "Codex") {
         $tomlPath = $exe.Replace("\", "\\")
@@ -20804,6 +20615,7 @@ function Update-JebMcpAgentConfig {
 }
 $script:mcpAgent.Add_SelectedIndexChanged({ Update-JebMcpAgentConfig })
 $btnMcpCopyConfig.Add_Click({
+    if (!$script:mcpAgentConfig.Text){Show-Msg 'Mở Jebtool.exe để sao chép cấu hình.' 'MCP';return}
     [System.Windows.Forms.Clipboard]::SetText($script:mcpAgentConfig.Text)
     Write-Log "Đã sao chép cấu hình MCP cho $($script:mcpAgent.Text)." "Green"
 })
@@ -20901,27 +20713,25 @@ $btnJevAsk.Add_Click({
 })
 
 # --- MCP client (stdio JSON-RPC) ---
-if (Test-Path $script:McpConfigFile) {
+if (Test-Path $script:McpPrivateFile) {
+    try {
+        $private=ConvertTo-SecureString (Get-Content -LiteralPath $script:McpPrivateFile -Raw -Encoding UTF8).Trim() -ErrorAction Stop
+        $script:mcpConfigBox.Text=[Net.NetworkCredential]::new('',$private).Password
+    } catch {Write-Log 'Không đọc được cấu hình MCP của tài khoản Windows.' 'DarkOrange'}
+} elseif (Test-Path $script:McpConfigFile) {
     $script:mcpConfigBox.Text = Get-Content -Path $script:McpConfigFile -Raw -Encoding UTF8
 } else {
-    $script:mcpConfigBox.Text = @'
-{
-  "mcpServers": {
-    "filesystem": { "command": "cmd", "args": ["/c", "npx", "-y", "@modelcontextprotocol/server-filesystem", "C:\\Users\\ADMIN\\Documents\\AD-Tool"] },
-    "git": { "command": "uvx", "args": ["mcp-server-git", "--repository", "C:\\Users\\ADMIN\\Documents\\AD-Tool"] },
-    "fetch": { "command": "uvx", "args": ["mcp-server-fetch"] },
-    "memory": { "command": "cmd", "args": ["/c", "npx", "-y", "@modelcontextprotocol/server-memory"] },
-    "sequential-thinking": { "command": "cmd", "args": ["/c", "npx", "-y", "@modelcontextprotocol/server-sequential-thinking"] },
-    "time": { "command": "uvx", "args": ["mcp-server-time", "--local-timezone", "Asia/Bangkok"] }
-  }
-}
-'@
+    $servers=[ordered]@{}
+    if ($JebDesktop){$servers['jebtool']=@{command=$JebDesktop;args=@('--mcp-server')}}
+    $servers['openai-docs']=@{url='https://developers.openai.com/mcp'}
+    $script:mcpConfigBox.Text=@{mcpServers=$servers}|ConvertTo-Json -Depth 6
+
 }
 
 # Thu vien MCP Server chuan cho quan tri server (preset co san, bam la them)
 $script:JebMcpPresets = [ordered]@{
-    "filesystem" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-filesystem", "C:\Users\ADMIN\Documents\AD-Tool") }
-    "git" = @{ command = "uvx"; args = @("mcp-server-git", "--repository", "C:\Users\ADMIN\Documents\AD-Tool") }
+    "filesystem" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-filesystem", ([Environment]::GetFolderPath("MyDocuments"))) }
+    "git" = @{ command = "uvx"; args = @("mcp-server-git", "--repository", ([Environment]::GetFolderPath("MyDocuments"))) }
     "fetch" = @{ command = "uvx"; args = @("mcp-server-fetch") }
     "memory" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-memory") }
     "sequential-thinking" = @{ command = "cmd"; args = @("/c", "npx", "-y", "@modelcontextprotocol/server-sequential-thinking") }
@@ -20950,6 +20760,11 @@ $script:JebMcpPresets = [ordered]@{
     "stripe" = @{ url = "https://mcp.stripe.com" }
     "openai-docs" = @{ url = "https://developers.openai.com/mcp" }
 }
+if ($JebDesktop) {
+    $script:JebMcpPresets['jebtool']=@{command=$JebDesktop;args=@('--mcp-server')}
+    $script:mcpPreset.Items.Insert(0,'jebtool')
+    $script:mcpPreset.SelectedIndex=0
+}
 function Update-JebMcpServerList {
     try {
         $cfg = $script:mcpConfigBox.Text | ConvertFrom-Json -ErrorAction Stop
@@ -20966,7 +20781,7 @@ $btnMcpAddPreset.Add_Click({
         $name = $script:mcpPreset.Text.Trim()
         if (-not $script:JebMcpPresets.Contains($name)) { throw "Hãy chọn 1 MCP Server trong danh sách có sẵn." }
         try { $cfg = $script:mcpConfigBox.Text | ConvertFrom-Json -ErrorAction Stop }
-        catch { $cfg = [pscustomobject]@{ mcpServers = [pscustomobject]@{} } }
+        catch {throw 'Sửa JSON hiện tại trước khi thêm máy chủ.'}
         if ($null -eq $cfg.mcpServers) { $cfg | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([pscustomobject]@{}) }
         $preset = $script:JebMcpPresets[$name]
         if ($preset.url) { $entry = [pscustomobject]@{ url = $preset.url } }
@@ -20987,167 +20802,26 @@ Update-JebMcpServerList
 $btnMcpSave.Add_Click({
     Invoke-JebRead "Lưu cấu hình MCP" {
         $null = $script:mcpConfigBox.Text | ConvertFrom-Json -ErrorAction Stop
-        Set-Content -Path $script:McpConfigFile -Encoding UTF8 -Value $script:mcpConfigBox.Text
-        Write-Log "Đã lưu cấu hình MCP tại $script:McpConfigFile." "Green"
+        if (!$script:mcpConfigBox.Text.Trim()){throw 'Cấu hình MCP trống.'}
+        $secret=ConvertTo-SecureString $script:mcpConfigBox.Text -AsPlainText -Force
+        Set-Content -LiteralPath $script:McpPrivateFile -Encoding UTF8 -Value (ConvertFrom-SecureString $secret) -ErrorAction Stop
+        Update-JebMcpServerList
+        Write-Log "Đã lưu cấu hình MCP bằng DPAPI của tài khoản Windows." "Green"
     }
 })
-function Send-JebMcp {
-    param($Obj)
-    $json = $Obj | ConvertTo-Json -Depth 10 -Compress
-    $script:McpProcess.StandardInput.WriteLine($json)
-    $script:McpProcess.StandardInput.Flush()
-}
-function Read-JebMcpResponse {
-    param([int]$Id, [int]$TimeoutMs = 30000)
-    $deadline = (Get-Date).AddMilliseconds($TimeoutMs)
-    while ((Get-Date) -lt $deadline) {
-        $task = $script:McpProcess.StandardOutput.ReadLineAsync()
-        $remain = [int](($deadline - (Get-Date)).TotalMilliseconds)
-        if ($remain -le 0 -or -not $task.Wait($remain)) { break }
-        $line = $task.Result
-        if ($null -eq $line) { break }
-        if (-not $line.Trim()) { continue }
-        try { $obj = $line | ConvertFrom-Json -ErrorAction Stop } catch { continue }
-        if ($null -ne $obj.id -and [int]$obj.id -eq $Id) { return $obj }
-    }
-    throw "MCP Server không trả lời trong $([int]($TimeoutMs / 1000)) giây."
-}
-
-$script:McpRemoteUrl = ""
-$script:McpRemoteHeaders = @{}
-function Send-JebMcpHttp {
-    param([hashtable]$Obj)
-    $body = $Obj | ConvertTo-Json -Depth 10 -Compress
-    $headers = @{ "Content-Type" = "application/json"; "Accept" = "application/json, text/event-stream"; "MCP-Protocol-Version" = "2026-07-28" }
-    foreach ($k in $script:McpRemoteHeaders.Keys) { $headers[$k] = $script:McpRemoteHeaders[$k] }
-    $resp = Invoke-WebRequest -Method Post -Uri $script:McpRemoteUrl -Headers $headers `
-        -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 30 -UseBasicParsing -ErrorAction Stop
-    $text = [string]$resp.Content
-    if ($text -match "(?m)^data:\s*(.+)$") { $text = $Matches[1] }
-    if (-not $text.Trim()) { return $null }
-    return ($text | ConvertFrom-Json)
-}
-$btnMcpConnect.Add_Click({
-    Invoke-JebRead "Kết nối MCP Server" {
-        $cfg = $script:mcpConfigBox.Text | ConvertFrom-Json -ErrorAction Stop
-        $name = $script:mcpServerName.Text.Trim()
-        $server = $cfg.mcpServers.$name
-        if ($null -eq $server) { throw "Không thấy MCP Server '$name' trong cấu hình." }
-        if ($server.url) {
-            $script:McpRemoteUrl = [string]$server.url
-            $script:McpRemoteHeaders = @{}
-            if ($server.headers) {
-                foreach ($prop in $server.headers.PSObject.Properties) { $script:McpRemoteHeaders[$prop.Name] = [string]$prop.Value }
-            }
-            $init = Send-JebMcpHttp @{ jsonrpc = "2.0"; id = 1; method = "initialize"; params = @{
-                protocolVersion = "2026-07-28"; capabilities = @{}
-                clientInfo = @{ name = "Jebtool"; version = "1.0" }
-            } }
-            $null = Send-JebMcpHttp @{ jsonrpc = "2.0"; method = "notifications/initialized" }
-            $list = Send-JebMcpHttp @{ jsonrpc = "2.0"; id = 2; method = "tools/list"; params = @{} }
-            $script:McpTools = @($list.result.tools)
-            $script:mcpToolList.Items.Clear()
-            foreach ($tool in $script:McpTools) {
-                [void]$script:mcpToolList.Items.Add("$($tool.name) - $($tool.description)")
-            }
-            $script:mcpResult.Text = "Đã kết nối MCP remote '$name' ($($script:McpRemoteUrl)). Có $($script:McpTools.Count) công cụ. Chọn 1 công cụ, nhập tham số JSON rồi bấm Gọi công cụ."
-            Write-Log "MCP remote '$name' đã kết nối: $($script:McpTools.Count) công cụ." "Green"
-            return
-        }
-        $script:McpRemoteUrl = ""
-        if ($null -ne $script:McpProcess -and -not $script:McpProcess.HasExited) {
-            try { $script:McpProcess.Kill() } catch { }
-        }
-        $psi = New-Object System.Diagnostics.ProcessStartInfo
-        $psi.FileName = [string]$server.command
-        $psi.Arguments = (@($server.args) | ForEach-Object { '"' + ([string]$_ -replace '"', '\"') + '"' }) -join " "
-        $psi.UseShellExecute = $false
-        $psi.RedirectStandardInput = $true
-        $psi.RedirectStandardOutput = $true
-        $psi.RedirectStandardError = $true
-        $psi.CreateNoWindow = $true
-        if ($server.env) {
-            foreach ($prop in $server.env.PSObject.Properties) {
-                $psi.EnvironmentVariables[$prop.Name] = [string]$prop.Value
-            }
-        }
-        $script:McpProcess = [System.Diagnostics.Process]::Start($psi)
-        Send-JebMcp @{ jsonrpc = "2.0"; id = 1; method = "initialize"; params = @{
-            protocolVersion = "2026-07-28"; capabilities = @{}
-            clientInfo = @{ name = "Jebtool"; version = "1.0" }
-        } }
-        $init = Read-JebMcpResponse -Id 1
-        Send-JebMcp @{ jsonrpc = "2.0"; method = "notifications/initialized" }
-        Send-JebMcp @{ jsonrpc = "2.0"; id = 2; method = "tools/list"; params = @{} }
-        $list = Read-JebMcpResponse -Id 2
-        $script:McpTools = @($list.result.tools)
-        $script:mcpToolList.Items.Clear()
-        foreach ($tool in $script:McpTools) {
-            [void]$script:mcpToolList.Items.Add("$($tool.name) - $($tool.description)")
-        }
-        $serverName = [string]$init.result.serverInfo.name
-        $script:mcpResult.Text = "Đã kết nối MCP Server '$name' ($serverName). Có $($script:McpTools.Count) công cụ. Chọn 1 công cụ, nhập tham số JSON rồi bấm Gọi công cụ."
-        Write-Log "MCP '$name' đã kết nối: $($script:McpTools.Count) công cụ." "Green"
-    }
-})
-$btnMcpCall.Add_Click({
-    Invoke-JebRead "Gọi công cụ MCP" {
-        if (-not $script:McpRemoteUrl -and ($null -eq $script:McpProcess -or $script:McpProcess.HasExited)) { throw "Chưa kết nối MCP Server. Bấm 'Kết nối + Liệt kê công cụ' trước." }
-        if ($script:mcpToolList.SelectedIndex -lt 0) { throw "Hãy chọn 1 công cụ trong danh sách." }
-        $tool = $script:McpTools[$script:mcpToolList.SelectedIndex]
-        $argsObj = $script:mcpArgs.Text | ConvertFrom-Json -ErrorAction Stop
-        $jevDecision = Invoke-JebJevGate $tool.name $script:mcpArgs.Text
-        if ($jevDecision -eq "block") {
-            $script:mcpResult.Text = "Jev đã CHẶN công cụ MCP '$($tool.name)'. Không chạy."
-            Write-Log "Jev chặn MCP '$($tool.name)'." "Red"
-            return
-        }
-        if ($jevDecision -eq "ask") {
-            if (-not (Confirm-Msg "Jev yêu cầu xác nhận trước khi chạy công cụ MCP '$($tool.name)' với tham số:`r`n$($script:mcpArgs.Text)`r`n`r`nCông cụ MCP có thể đọc/sửa dữ liệu thật. Tiếp tục?" "Xác nhận gọi MCP" "Warning")) { return }
-        }
-        if ($script:McpRemoteUrl) {
-            $resp = Send-JebMcpHttp @{ jsonrpc = "2.0"; id = 3; method = "tools/call"; params = @{ name = $tool.name; arguments = $argsObj } }
-        } else {
-            Send-JebMcp @{ jsonrpc = "2.0"; id = 3; method = "tools/call"; params = @{ name = $tool.name; arguments = $argsObj } }
-            $resp = Read-JebMcpResponse -Id 3 -TimeoutMs 60000
-        }
-        if ($resp.error) { throw "MCP báo lỗi: $($resp.error.message)" }
-        $texts = @($resp.result.content | ForEach-Object { $_.text } | Where-Object { $_ })
-        if ($texts.Count -gt 0) { $script:mcpResult.Text = $texts -join "`r`n" }
-        else { $script:mcpResult.Text = $resp.result | ConvertTo-Json -Depth 10 }
-        Write-Log "Đã gọi công cụ MCP '$($tool.name)'." "Green"
-    }
-})
-$form.Add_FormClosed({
-    try {
-        if ($null -ne $script:McpProcess -and -not $script:McpProcess.HasExited) { $script:McpProcess.Kill() }
-    } catch { }
-})
+. "$PSScriptRoot/modules/Mcp.ps1"
 Set-JebAiModels @((Get-JebAiCatalog)["OpenAI"].models)
 Load-JebAiSettings
 if (-not $script:aiModelQuick.Text) { $script:aiModelQuick.Text = $script:aiModel.Text }
 Write-Log "Đã nạp module mở rộng: Domain & Site, DNS, DHCP, Web & FTP, VPN & Remote, Giám sát, Backup & Mail, AI & MCP." "Green"
 
+# Apply the existing role-based styling to the panels constructed after the first theme pass.
+foreach ($button in $dnsRefresh,$btnDnsAdd,$btnMonScan,$zSync,$btnRemoteConnect,$btnQuickAssist,$btnAiSend,$btnAiSave,$btnMcpConnect,$btnMcpCall){$button.Tag='Primary'}
+foreach ($button in $btnAiClear,$btnAiBack,$btnMcpBack,$btnAiSettings,$btnAiMcp,$btnAiTest,$btnAiCheckKey,$btnJevCheck,$btnJevAsk,$btnJevSave,$btnMcpAddPreset,$btnMcpCopyConfig,$btnMcpSave){$button.Tag='Secondary'}
+foreach ($page in $tabAi,$tabDns,$tabMonitor,$tabVpn){Set-ModernButtons $page}
+
 # Kích hoạt chống sao chép nội dung trên các ô log / hướng dẫn chỉ đọc
 try { [JebtoolSecurity.Guard]::ProtectReadOnlyControls($form) } catch { }
-
-# Watchdog chống mở công cụ debug/dịch ngược trong lúc chạy
-$script:JebGuardTimer = New-Object System.Windows.Forms.Timer
-$script:JebGuardTimer.Interval = 5000
-$script:JebGuardTimer.Add_Tick({
-    try {
-        $d = [JebtoolSecurity.Guard]::CheckEnvironment()
-        if ($d) {
-            $script:JebGuardTimer.Stop()
-            [Environment]::FailFast("Security violation")
-        }
-    } catch { }
-})
-$script:JebGuardTimer.Start()
-$form.Add_FormClosed({ try { $script:JebGuardTimer.Stop(); $script:JebGuardTimer.Dispose() } catch { } })
-
-# Cập nhật phiên bản được xử lý trước khi nạp payload bởi StubHost đã xác minh chữ ký.
-# Không kiểm tra/restart thêm ở đây: đoạn cũ so phiên bản sai và chỉ mở lại cùng EXE.
 
 # Hoàn tất màn hình Loading -> mở giao diện chính Jebtool
 if ($script:JebLoadingForm -and -not $script:JebLoadingForm.IsDisposed) {
