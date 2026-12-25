@@ -20410,13 +20410,16 @@ $pnlAiLeft.Size = New-Object System.Drawing.Size(176, 448)
 $pnlAiLeft.BorderStyle = "FixedSingle"
 $tabAi.Controls.Add($pnlAiLeft)
 [void](Add-Label $pnlAiLeft "JEBTOOL AI" 12 10 150 $true 22)
-$btnAiNew = Add-Button $pnlAiLeft "✎  Trò chuyện mới" 12 44 152 36
-$btnAiSettings = Add-Button $pnlAiLeft "⚙  Cài đặt AI" 12 88 152 36
-$btnAiMcp = Add-Button $pnlAiLeft "⛓  MCP" 12 132 152 36
+$btnAiNew = Add-Button $pnlAiLeft "Trò chuyện mới" 12 44 152 36
+$btnAiSettings = Add-Button $pnlAiLeft "Cài đặt AI" 12 88 152 36
+$btnAiMcp = Add-Button $pnlAiLeft "MCP" 12 132 152 36
+foreach ($b in @($btnAiNew, $btnAiSettings, $btnAiMcp)) { $b.Font = $fontBold; $b.TextAlign = "MiddleCenter" }
 [void](Add-Label $pnlAiLeft "Gần đây" 12 182 150 $true 20)
 $script:aiRecent = New-Object System.Windows.Forms.ListBox
 $script:aiRecent.Location = New-Object System.Drawing.Point(12, 206)
 $script:aiRecent.Size = New-Object System.Drawing.Size(152, 190)
+$script:aiRecent.Font = $fontMain
+$script:aiRecent.ItemHeight = 20
 $pnlAiLeft.Controls.Add($script:aiRecent)
 [void](Add-JebHint $pnlAiLeft "API key lưu mã hóa trên máy này (DPAPI), không ghi vào nhật ký." 12 402 152 42)
 
@@ -20427,8 +20430,8 @@ $pnlAiChat.BorderStyle = "FixedSingle"
 $tabAi.Controls.Add($pnlAiChat)
 $hourNow = (Get-Date).Hour
 $greeting = if ($hourNow -lt 11) { "Chào buổi sáng, bạn muốn hỏi gì?" } elseif ($hourNow -lt 14) { "Chào buổi trưa, bạn muốn hỏi gì?" } elseif ($hourNow -lt 18) { "Chào buổi chiều, bạn muốn hỏi gì?" } else { "Chào buổi tối, bạn muốn hỏi gì?" }
-$script:aiGreeting = Add-Label $pnlAiChat $greeting 16 14 400 $true 30
-$script:aiGreeting.Font = New-Object System.Drawing.Font("Segoe UI", 15, [System.Drawing.FontStyle]::Bold)
+$script:aiGreeting = Add-Label $pnlAiChat $greeting 12 12 408 $true 32
+$script:aiGreeting.Font = New-Object System.Drawing.Font("Segoe UI", 14, [System.Drawing.FontStyle]::Bold)
 $script:aiGreeting.TextAlign = "MiddleCenter"
 $script:aiChatBox = New-Object System.Windows.Forms.RichTextBox
 $script:aiChatBox.Location = New-Object System.Drawing.Point(12, 52)
@@ -20436,18 +20439,26 @@ $script:aiChatBox.Size = New-Object System.Drawing.Size(408, 322)
 $script:aiChatBox.ReadOnly = $true
 $script:aiChatBox.BorderStyle = "FixedSingle"
 $script:aiChatBox.BackColor = [System.Drawing.Color]::White
+$script:aiChatBox.Font = New-Object System.Drawing.Font("Segoe UI", 10)
+$script:aiChatBox.WordWrap = $true
+$script:aiChatBox.DetectUrls = $false
+$script:aiChatBox.ScrollBars = "Vertical"
 $pnlAiChat.Controls.Add($script:aiChatBox)
 $script:aiModelQuick = New-Object System.Windows.Forms.ComboBox
 $script:aiModelQuick.Location = New-Object System.Drawing.Point(12, 384)
-$script:aiModelQuick.Size = New-Object System.Drawing.Size(118, 26)
+$script:aiModelQuick.Size = New-Object System.Drawing.Size(104, 30)
+$script:aiModelQuick.Font = $fontMain
+$script:aiModelQuick.DropDownWidth = 260
 $script:aiModelQuick.DropDownStyle = "DropDown"
 $pnlAiChat.Controls.Add($script:aiModelQuick)
 $script:aiInput = New-Object System.Windows.Forms.TextBox
-$script:aiInput.Location = New-Object System.Drawing.Point(136, 384)
-$script:aiInput.Size = New-Object System.Drawing.Size(196, 26)
+$script:aiInput.Location = New-Object System.Drawing.Point(124, 384)
+$script:aiInput.Size = New-Object System.Drawing.Size(164, 30)
+$script:aiInput.Font = $fontMain
 $pnlAiChat.Controls.Add($script:aiInput)
-$btnAiSend = Add-Button $pnlAiChat "↑" 338 382 34 30
-$btnAiClear = Add-Button $pnlAiChat "Xóa chat" 376 382 48 30
+$btnAiSend = Add-Button $pnlAiChat "Gửi" 296 384 56 30
+$btnAiClear = Add-Button $pnlAiChat "Xóa chat" 360 384 60 30
+$btnAiSend.Font = $fontBold; $btnAiClear.Font = $fontMain
 [void](Add-JebHint $pnlAiChat "Enter để gửi. Chưa có API key? Bấm Cài đặt AI, chọn nhà cung cấp, dán key của bạn rồi Lưu." 12 416 408 28)
 
 $pnlAiSettings = New-Object System.Windows.Forms.Panel
@@ -20458,7 +20469,7 @@ $pnlAiSettings.Visible = $false
 $pnlAiSettings.AutoScroll = $true
 $tabAi.Controls.Add($pnlAiSettings)
 [void](Add-Label $pnlAiSettings "Cài đặt AI" 12 10 400 $true 22)
-$script:aiProvider = Add-JebCombo $pnlAiSettings "Nhà cung cấp" 12 40 260 @("OpenAI", "DeepSeek", "Gemini (AI Studio)", "Groq", "Grok", "NVIDIA NIM", "Claude (Anthropic)", "OpenRouter", "ZenMux", "Z.AI (GLM)", "Mistral", "Cloudflare Workers AI", "Ollama (máy này, không cần key)", "Tùy chỉnh (OpenAI-compatible)")
+$script:aiProvider = Add-JebCombo $pnlAiSettings "Nhà cung cấp" 12 40 400 @("OpenAI", "DeepSeek", "Gemini (AI Studio)", "Groq", "Grok", "NVIDIA NIM", "Claude (Anthropic)", "OpenRouter", "ZenMux", "Z.AI (GLM)", "Mistral", "Cloudflare Workers AI", "Ollama (máy này, không cần key)", "Tùy chỉnh (OpenAI-compatible)")
 $script:aiBaseUrl = Add-JebText $pnlAiSettings "Endpoint" 12 90 400 "https://api.openai.com/v1/chat/completions"
 $script:aiModel = Add-JebCombo $pnlAiSettings "Model" 12 140 400 @("gpt-6.3-astra","gpt-6.2-astra","gpt-6.2-sol","gpt-6.1-sol","gpt-6.1-terra","gpt-6-astra","gpt-6-luna","gpt-5.6-sol","gpt-5.6-terra","gpt-5.6-luna","gpt-5.5","gpt-5.5-pro") $true
 $script:aiKey = Add-JebText $pnlAiSettings "API Key" 12 190 400 "" $true
@@ -20466,11 +20477,13 @@ $script:aiUseMonitor = New-Object System.Windows.Forms.CheckBox
 $script:aiUseMonitor.Text = "Cho AI xem kết quả giám sát gần nhất khi trả lời"
 $script:aiUseMonitor.Location = New-Object System.Drawing.Point(12, 240)
 $script:aiUseMonitor.Size = New-Object System.Drawing.Size(400, 24)
+$script:aiUseMonitor.Font = $fontMain
 $pnlAiSettings.Controls.Add($script:aiUseMonitor)
-$btnAiSave = Add-Button $pnlAiSettings "Lưu model + key" 12 272 180 36
-$btnAiTest = Add-Button $pnlAiSettings "Tải model mới" 208 272 180 36
-$btnAiCheckKey = Add-Button $pnlAiSettings "Kiểm tra API Key" 12 316 180 34
-$btnAiBack = Add-Button $pnlAiSettings "Quay lại chat" 208 316 180 34
+$btnAiSave = Add-Button $pnlAiSettings "Lưu model + key" 12 272 192 36
+$btnAiTest = Add-Button $pnlAiSettings "Tải model mới" 220 272 192 36
+$btnAiCheckKey = Add-Button $pnlAiSettings "Kiểm tra API Key" 12 316 192 36
+$btnAiBack = Add-Button $pnlAiSettings "Quay lại chat" 220 316 192 36
+foreach ($b in @($btnAiSave, $btnAiTest, $btnAiCheckKey, $btnAiBack)) { $b.Font = $fontBold }
 [void](Add-JebHint $pnlAiSettings "Key chỉ lưu mã hóa DPAPI trong hồ sơ Windows của bạn tại %APPDATA%\Jebtool, không gửi đi đâu ngoài nhà cung cấp AI bạn chọn. Ollama chạy ngay trên máy, không cần key và không tốn phí." 12 358 400 52)
 
 $pnlMcp = New-Object System.Windows.Forms.Panel
@@ -20480,56 +20493,75 @@ $pnlMcp.BorderStyle = "FixedSingle"
 $pnlMcp.Visible = $false
 $pnlMcp.AutoScroll = $true
 $tabAi.Controls.Add($pnlMcp)
-[void](Add-Label $pnlMcp "MCP - Kết nối công cụ cho AI" 12 10 400 $true 22)
-[void](Add-Label $pnlMcp "Jev (TypeSafe) · jev-latest · gác cổng MCP" 12 34 400 $true 18)
-[void](Add-JebHint $pnlMcp "Trước khi chạy tool MCP, Jev đánh giá: cho chạy, hỏi bạn, hoặc chặn. Xóa/ghi file/chạy lệnh luôn hỏi bạn. Jev lỗi thì hỏi bạn, không tự cho chạy." 12 54 400 36)
-$script:jevKey = Add-JebText $pnlMcp "Key Jev (TypeSafe)" 12 94 260 "" $true
-$btnJevSave = Add-Button $pnlMcp "Lưu key Jev" 284 113 128 32
-$btnJevCheck = Add-Button $pnlMcp "Kiểm tra API Key" 12 152 180 34
-$btnJevAsk = Add-Button $pnlMcp "Hỏi Jev đánh giá tool" 208 152 180 34
-$script:jevStatus = Add-JebHint $pnlMcp "" 12 192 400 36
+[void](Add-Label $pnlMcp "MCP - Kết nối công cụ cho AI" 12 10 400 $true 24)
+[void](Add-Label $pnlMcp "Jev (TypeSafe) - jev-latest - gác cổng MCP" 12 38 400 $true 20)
+[void](Add-JebHint $pnlMcp "Trước khi chạy tool MCP, Jev đánh giá: cho chạy, hỏi bạn, hoặc chặn. Xóa/ghi file/chạy lệnh luôn hỏi bạn. Jev lỗi thì hỏi bạn, không tự cho chạy." 12 60 400 36)
+$script:jevKey = Add-JebText $pnlMcp "Key Jev (TypeSafe)" 12 102 192 "" $true
+$btnJevSave = Add-Button $pnlMcp "Lưu key Jev" 220 121 192 30
+$btnJevCheck = Add-Button $pnlMcp "Kiểm tra API Key" 12 159 192 34
+$btnJevAsk = Add-Button $pnlMcp "Hỏi Jev đánh giá tool" 220 159 192 34
+$script:jevStatus = Add-JebHint $pnlMcp "" 12 201 400 32
 
-[void](Add-Label $pnlMcp "MCP tích hợp · cấu hình cho từng Agent" 12 232 400 $true 18)
-$script:mcpAgent = Add-JebCombo $pnlMcp "Agent" 12 252 180 @("Codex", "Cursor", "Gemini CLI", "VS Code", "Claude Desktop", "Claude Code", "Antigravity")
-$btnMcpCopyConfig = Add-Button $pnlMcp "Sao chép cấu hình" 208 271 180 32
+[void](Add-Label $pnlMcp "MCP tích hợp - cấu hình cho từng Agent" 12 241 400 $true 22)
+$script:mcpAgent = Add-JebCombo $pnlMcp "Agent" 12 267 192 @("Codex", "Cursor", "Gemini CLI", "VS Code", "Claude Desktop", "Claude Code", "Antigravity")
+$btnMcpCopyConfig = Add-Button $pnlMcp "Sao chép cấu hình" 220 286 192 30
 $script:mcpAgentConfig = New-Object System.Windows.Forms.TextBox
-$script:mcpAgentConfig.Location = New-Object System.Drawing.Point(12, 312)
+$script:mcpAgentConfig.Location = New-Object System.Drawing.Point(12, 324)
 $script:mcpAgentConfig.Size = New-Object System.Drawing.Size(400, 64)
 $script:mcpAgentConfig.Multiline = $true
 $script:mcpAgentConfig.ScrollBars = "Both"
-$script:mcpAgentConfig.Font = New-Object System.Drawing.Font("Consolas", 8.5)
+$script:mcpAgentConfig.Font = New-Object System.Drawing.Font("Consolas", 9.5)
+$script:mcpAgentConfig.WordWrap = $false
 $pnlMcp.Controls.Add($script:mcpAgentConfig)
-$script:mcpAgentLocation = Add-JebHint $pnlMcp "" 12 382 400 30
+$script:mcpAgentLocation = Add-JebHint $pnlMcp "" 12 396 400 28
 
-$script:mcpPreset = Add-JebCombo $pnlMcp "Thêm MCP Server có sẵn (chuẩn quản trị server)" 12 438 260 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time", "everything", "github", "context7", "linear", "sentry", "grafana", "figma", "postgres", "sqlite", "supabase", "qdrant", "playwright", "puppeteer", "exa", "brave-search", "tavily", "google-calendar", "slack", "notion", "hubspot", "stripe", "openai-docs")
-$btnMcpAddPreset = Add-Button $pnlMcp "Thêm vào cấu hình" 284 457 128 34
-$script:mcpServerName = Add-JebCombo $pnlMcp "MCP Server đang chọn" 12 498 220 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time") $true
-$btnMcpConnect = Add-Button $pnlMcp "Kết nối + Liệt kê công cụ" 248 517 164 34
-[void](Add-Label $pnlMcp "Cấu hình MCP (JSON)" 12 560 400 $true 18)
+$script:mcpPreset = Add-JebCombo $pnlMcp "Thêm MCP Server có sẵn" 12 432 192 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time", "everything", "github", "context7", "linear", "sentry", "grafana", "figma", "postgres", "sqlite", "supabase", "qdrant", "playwright", "puppeteer", "exa", "brave-search", "tavily", "google-calendar", "slack", "notion", "hubspot", "stripe", "openai-docs")
+$btnMcpAddPreset = Add-Button $pnlMcp "Thêm vào cấu hình" 220 451 192 30
+$script:mcpServerName = Add-JebCombo $pnlMcp "MCP Server đang chọn" 12 489 192 @("filesystem", "git", "fetch", "memory", "sequential-thinking", "time") $true
+$btnMcpConnect = Add-Button $pnlMcp "Kết nối + Liệt kê công cụ" 220 508 192 30
+[void](Add-Label $pnlMcp "Cấu hình MCP (JSON)" 12 546 400 $true 20)
 $script:mcpConfigBox = New-Object System.Windows.Forms.TextBox
-$script:mcpConfigBox.Location = New-Object System.Drawing.Point(12, 580)
+$script:mcpConfigBox.Location = New-Object System.Drawing.Point(12, 568)
 $script:mcpConfigBox.Size = New-Object System.Drawing.Size(400, 96)
 $script:mcpConfigBox.Multiline = $true
 $script:mcpConfigBox.ScrollBars = "Both"
-$script:mcpConfigBox.Font = New-Object System.Drawing.Font("Consolas", 8.5)
+$script:mcpConfigBox.Font = New-Object System.Drawing.Font("Consolas", 9.5)
+$script:mcpConfigBox.WordWrap = $false
 $pnlMcp.Controls.Add($script:mcpConfigBox)
-$btnMcpSave = Add-Button $pnlMcp "Lưu cấu hình MCP" 12 682 180 32
-$btnMcpBack = Add-Button $pnlMcp "Quay lại chat" 208 682 160 32
-[void](Add-Label $pnlMcp "Công cụ MCP Server cung cấp" 12 720 400 $true 18)
+$btnMcpSave = Add-Button $pnlMcp "Lưu cấu hình MCP" 12 672 192 34
+$btnMcpBack = Add-Button $pnlMcp "Quay lại chat" 220 672 192 34
+[void](Add-Label $pnlMcp "Công cụ MCP Server cung cấp" 12 714 400 $true 20)
 $script:mcpToolList = New-Object System.Windows.Forms.ListBox
-$script:mcpToolList.Location = New-Object System.Drawing.Point(12, 740)
-$script:mcpToolList.Size = New-Object System.Drawing.Size(400, 56)
+$script:mcpToolList.Location = New-Object System.Drawing.Point(12, 736)
+$script:mcpToolList.Size = New-Object System.Drawing.Size(400, 64)
+$script:mcpToolList.Font = $fontMain
+$script:mcpToolList.ItemHeight = 20
 $pnlMcp.Controls.Add($script:mcpToolList)
-$script:mcpArgs = Add-JebText $pnlMcp "Tham số JSON (vd: {""path"":""C:\\Data""})" 12 802 260 "{}"
-$btnMcpCall = Add-Button $pnlMcp "Gọi công cụ" 288 821 124 34
+$script:mcpArgs = Add-JebText $pnlMcp "Tham số JSON (vd: {""path"":""C:\\Data""})" 12 808 192 "{}"
+$btnMcpCall = Add-Button $pnlMcp "Gọi công cụ" 220 827 192 30
 $script:mcpResult = New-Object System.Windows.Forms.TextBox
-$script:mcpResult.Location = New-Object System.Drawing.Point(12, 862)
+$script:mcpResult.Location = New-Object System.Drawing.Point(12, 865)
+$script:mcpResult.Font = $fontMain
+$script:mcpResult.WordWrap = $true
 $script:mcpResult.Size = New-Object System.Drawing.Size(400, 110)
 $script:mcpResult.Multiline = $true
 $script:mcpResult.ReadOnly = $true
 $script:mcpResult.ScrollBars = "Both"
 $pnlMcp.Controls.Add($script:mcpResult)
 
+# Chuẩn hóa font/căn chỉnh AI & MCP: một font Segoe UI hỗ trợ tiếng Việt,
+# ô nhập cao 30, nút cùng lưới 192/192, không ký tự icon dễ thành ô vuông.
+foreach ($c in @($script:aiProvider, $script:aiBaseUrl, $script:aiModel, $script:aiKey, $script:jevKey, $script:mcpAgent, $script:mcpPreset, $script:mcpServerName, $script:mcpArgs)) {
+    $c.Font = $fontMain
+    $c.Height = 30
+}
+foreach ($c in @($script:mcpPreset, $script:mcpServerName, $script:mcpAgent)) { $c.DropDownWidth = 280 }
+foreach ($b in @($btnJevSave, $btnJevCheck, $btnJevAsk, $btnMcpCopyConfig, $btnMcpAddPreset, $btnMcpConnect, $btnMcpSave, $btnMcpBack, $btnMcpCall)) {
+    $b.Font = $fontBold
+    $b.TextAlign = "MiddleCenter"
+}
+$pnlMcp.AutoScrollMinSize = New-Object System.Drawing.Size(0, 990)
+$pnlAiSettings.AutoScrollMinSize = New-Object System.Drawing.Size(0, 424)
 
 function Show-JebAiPanel {
     param([string]$Which)
@@ -20548,7 +20580,12 @@ function Add-JebChatBubble {
         $script:aiChatBox.SelectionColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
         $script:aiChatBox.SelectionAlignment = "Left"
     }
-    $script:aiChatBox.AppendText("$Who`r`n$Text`r`n`r`n")
+    $script:aiChatBox.SelectionFont = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold)
+    $script:aiChatBox.AppendText("$Who`r`n")
+    $script:aiChatBox.SelectionStart = $script:aiChatBox.TextLength
+    $script:aiChatBox.SelectionLength = 0
+    $script:aiChatBox.SelectionFont = New-Object System.Drawing.Font("Segoe UI", 10)
+    $script:aiChatBox.AppendText("$Text`r`n`r`n")
     $script:aiChatBox.ScrollToCaret()
 }
 function Remove-JebMarkdown {
@@ -20556,7 +20593,8 @@ function Remove-JebMarkdown {
     if (-not $Text) { return "" }
     $t = $Text -replace "(?m)^\s{0,3}#{1,6}\s*", ""
     $t = $t -replace "\*\*(.+?)\*\*", '$1'
-    $t = $t -replace "(?m)^\s*[-*]\s+", "• "
+    $t = $t -replace "(?m)^\s*[-*]\s+", "- "
+    $t = $t -replace "[\u2600-\u27BF\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F]", ""
     $t = $t -replace '`', ''
     return $t.Trim()
 }
