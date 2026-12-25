@@ -118,6 +118,12 @@ Write-Host "PASS Zabbix mock, mail transition, live measurement rows $($script:r
 $script:AiHistory=[Collections.ArrayList]::new()
 . (Get-JebPanelSetup '$pnlAiLeft = New-Object' 'function Show-JebAiPanel')
 . "$root\modules\Ai.ps1"
+$aiInput.Text='Viết bài thơ về bóng đá DNS'
+$btnAiSend.PerformClick()
+Assert-Jeb ($aiChatBox.Text.Contains($script:JebPolicy.refusal) -and !$script:jebTasks.ContainsKey('AI')) 'offline topic rejection before key'
+Assert-Jeb ((Find-JebTopic 'Cấu hình DHCP trên Windows Server' @()).title -eq 'DHCP') 'DHCP scope'
+Assert-Jeb ((Find-JebTopic 'Cách sửa?' @(@{role='user';content='Lỗi DNS'})).title -eq 'DNS') 'follow up'
+Assert-Jeb (!(Find-JebTopic 'social media trends' @())) 'no false AD match'
 Update-JebMcpAgentConfig
 Assert-Jeb ($mcpAgentConfig.Text.Contains('--mcp-server')) 'agent config'
 Add-JebChatBubble 'Bạn' 'Chữ tiếng Việt ồ ờ Đ'
@@ -173,7 +179,7 @@ $worker=[powershell]::Create()
             if($i -ge 3 -and !($headers -match '^MCP-Session-Id: abc$')){throw 'session missing'}
             if($i -lt 2){
                 if (!($headers -match '^Authorization: Bearer fixture$')){throw 'AI authorization missing'}
-                if ($body.messages[-1].content -ne 'Status?'){throw 'AI user message missing'}
+                if ($body.messages[-1].content -ne 'Jebtool MCP status?'){throw 'AI user message missing'}
                 $response='{"choices":[{"message":{"content":"Tiếng Việt • giải thích lỗi máy chủ"}}]}'
             } elseif ($i -eq 2){
                 $session="MCP-Session-Id: abc"+[Environment]::NewLine
@@ -198,14 +204,14 @@ $worker=[powershell]::Create()
 }).AddArgument($listener)
 $waiting=$worker.BeginInvoke()
 try {
-    $req=@{Url="http://127.0.0.1:$port/v1";Action='Chat';Key='fixture';Model='test';Context='test';Text='Status?';History=@()}
+    $req=@{Url="http://127.0.0.1:$port/v1";Action='Chat';Key='fixture';Model='test';Context='test';Text='Jebtool MCP status?';History=@()}
     $reply=Invoke-JebProvider $req
     Assert-Jeb ($reply.Reply -eq 'Tiếng Việt • giải thích lỗi máy chủ') 'UTF-8'
     $aiProvider.SelectedIndex=$aiProvider.Items.Count-1
     $aiBaseUrl.Text=$req.Url
     $aiModelQuick.Text='test'
     $aiKey.Text='fixture'
-    $aiInput.Text='Status?'
+    $aiInput.Text='Jebtool MCP status?'
     $aiUseMonitor.Checked=$false
     Show-JebAiPanel 'chat'
     $btnAiSend.PerformClick()

@@ -3,6 +3,9 @@ build_secret.local.json
 *.bak
 *.bak-*
 native/target/
+**/bin/
+**/obj/
+/artifacts/
 *.dpapi
 *.pfx
 *.pem

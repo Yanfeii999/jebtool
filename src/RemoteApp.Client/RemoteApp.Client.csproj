@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.14393.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Jebtool</AssemblyName>
+    <RootNamespace>RemoteApp</RootNamespace>
+    <Product>Jebtool</Product>
+    <Version>1.1.1</Version>
+    <ApplicationIcon>../../Jebtool.ico</ApplicationIcon>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>embedded</DebugType>
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../native/target/release/jebtool.exe" LogicalName="RemoteApp.Manager.exe" Condition="'$(BundleManager)'=='true'" />
+    <EmbeddedResource Include="Models/error-dialogs.onnx" LogicalName="RemoteApp.DialogDetector" Condition="Exists('Models/error-dialogs.onnx')" />
+    <EmbeddedResource Include="../../modules/topics.json" LogicalName="RemoteApp.topics.json" />
+  </ItemGroup>
+</Project>
