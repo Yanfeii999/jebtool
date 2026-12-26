@@ -64,7 +64,7 @@ function Read-JebReference($Topic,[string]$Question='') {
 
 function Set-JebAiBusy([bool]$Busy) {
     foreach ($c in $btnAiSend,$btnAiNew,$btnAiClear,$btnAiSettings,$btnAiSave,$btnAiTest,$btnAiCheckKey,$script:aiProvider,$script:aiBaseUrl,$script:aiModel,$script:aiKey,$script:aiModelQuick) {$c.Enabled=!$Busy}
-    $btnAiSend.Text=if($Busy){'…'}else{'Gửi'}
+    $btnAiSend.Text=if($Busy){'…'}else{'↑'}
 }
 function Invoke-JebProvider($Req) {
     $url=$Req.Url.TrimEnd('/')
@@ -145,7 +145,7 @@ function Start-JebAi([string]$Action){
             Add-JebChatBubble 'Bạn' $question
             $script:pendingQuestion=$question
             $script:aiInput.Clear()
-            $script:aiGreeting.Text='Đang chờ phản hồi…'
+            $script:aiGreeting.Text='Đang suy nghĩ…'
         }
         Start-JebTask 'AI' $req @('Assert-JebEndpoint','Invoke-JebJson','Read-JebReference','Invoke-JebProvider') {param($r) Invoke-JebProvider $r} {
             param($res)
@@ -183,7 +183,11 @@ $btnAiTest.Add_Click({Start-JebAi 'Models'})
 $btnAiCheckKey.Add_Click({Start-JebAi 'Check'})
 $script:aiInput.Add_KeyDown({
     param($sender,$e)
-    if ($e.KeyCode -eq 'Enter' -and !$e.Shift) {$e.SuppressKeyPress=$true;Start-JebAi 'Chat'}
+    if ($e.KeyCode -eq 'Enter'){
+        $e.SuppressKeyPress=$true
+        if($e.Shift){$sender.SelectedText=[Environment]::NewLine}
+        else{Start-JebAi 'Chat'}
+    }
 })
 $script:aiRecent.Add_DoubleClick({
     if ($script:aiRecent.SelectedItem){$script:aiInput.Text=[string]$script:aiRecent.SelectedItem;Show-JebAiPanel 'chat'}
@@ -228,11 +232,93 @@ foreach($i in 0,1){
     })
 }
 $script:aiWelcome.BringToFront()
+if(!('JebChat.Surface' -as [type])){
+Add-Type -ReferencedAssemblies System.Windows.Forms,System.Drawing -TypeDefinition @'
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+namespace JebChat {
+ public class Surface:Panel {
+    public bool Composer;
+    public Surface(){ DoubleBuffered=true; ResizeRedraw=true; }
+    protected override void OnPaint(PaintEventArgs e){
+        base.OnPaint(e);if(!Composer && Tag is bool && !(bool)Tag)return;
+        var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+        int d=Math.Min(Composer?54:32,Math.Min(Width,Height)-3);
+        if(d<2)return;
+        using(var p=new GraphicsPath()){
+            p.AddArc(1,1,d,d,180,90);p.AddArc(Width-d-2,1,d,d,270,90);
+            p.AddArc(Width-d-2,Height-d-2,d,d,0,90);p.AddArc(1,Height-d-2,d,d,90,90);p.CloseFigure();
+            bool dark=BackColor.GetBrightness()<.5;
+            using(var b=new SolidBrush(Composer?(dark?Color.FromArgb(34,46,63):Color.White):(dark?Color.FromArgb(47,65,86):Color.FromArgb(233,240,248)))) g.FillPath(b,p);
+            if(Composer)using(var pen=new Pen(ContainsFocus?Color.FromArgb(87,152,224):Color.FromArgb(169,188,211),1.4f))g.DrawPath(pen,p);
+        }
+    }
+ }
+ public class StreamPanel:Panel {
+    public Icon Logo;
+    bool arranging;
+    public StreamPanel(){DoubleBuffered=true;AutoScroll=true;ResizeRedraw=true;}
+    public void ResetMessages(){
+        while(Controls.Count>0) Controls[0].Dispose();
+        AutoScrollMinSize=Size.Empty;
+    }
+    public void Append(RichTextBox text,bool mine){
+        var row=new Surface{Tag=mine,BackColor=BackColor};
+        text.ReadOnly=true;text.BorderStyle=BorderStyle.None;text.ScrollBars=RichTextBoxScrollBars.None;
+        text.WordWrap=true;text.DetectUrls=false;text.TabStop=false;
+        row.Controls.Add(text);
+        if(!mine && Logo!=null){
+            var logo=new PictureBox{Image=Logo.ToBitmap(),SizeMode=PictureBoxSizeMode.Zoom};
+            logo.Disposed+=(s,e)=>logo.Image.Dispose();
+            row.Controls.Add(logo);
+        }
+        Controls.Add(row);ArrangeRows();
+        AutoScrollPosition=new Point(0,AutoScrollMinSize.Height);
+    }
+    protected override void OnSizeChanged(EventArgs e){base.OnSizeChanged(e);ArrangeRows();}
+    public void ArrangeRows(){
+        if(arranging||ClientSize.Width<100)return;
+        arranging=true;
+        try{
+            SuspendLayout();
+            int y=6, w=ClientSize.Width-24;
+            bool dark=BackColor.GetBrightness()<.5;
+            foreach(Surface row in Controls){
+                var box=(RichTextBox)row.Controls[0];
+                bool mine=(bool)row.Tag;
+                int left=mine?15:44;
+                int rw=mine?Math.Min(w*4/5,Math.Max(60,TextRenderer.MeasureText(box.Text,box.Font).Width+36)):w;
+                row.BackColor=BackColor;
+                box.BackColor=mine?(dark?Color.FromArgb(47,65,86):Color.FromArgb(233,240,248)):BackColor;
+                box.Width=Math.Max(20,rw-left-15);
+                box.Height=32000;
+                box.Select(0,0);box.ScrollToCaret();
+                int h=box.GetPositionFromCharIndex(Math.Max(0,box.TextLength-1)).Y+box.Font.Height+7;
+                box.SetBounds(left,12,box.Width,Math.Max(24,h));
+                row.SetBounds(mine?w-rw:0,y+AutoScrollPosition.Y,rw,box.Height+24);
+                if(row.Controls.Count>1)row.Controls[1].SetBounds(4,8,31,31);
+                y+=row.Height+10;
+            }
+            AutoScrollMinSize=new Size(0,y);
+        } finally{ResumeLayout();arranging=false;}
+    }
+ }
+}
+'@
+}
+$script:aiStream=New-Object JebChat.StreamPanel
+$script:aiStream.Logo=$form.Icon
+$script:aiStream.Visible=$false
+$pnlAiChat.Controls.Add($script:aiStream)
+$script:aiStream.BringToFront()
 $script:aiChatBox.Visible=$false
 $script:aiChatBox.Add_TextChanged({
     $empty=$script:aiChatBox.TextLength -eq 0
     $script:aiWelcome.Visible=$empty
-    $script:aiChatBox.Visible=!$empty
+    if($empty){$script:aiStream.ResetMessages()}
+    $script:aiStream.Visible=!$empty
     if($empty){$script:aiGreeting.Text=$script:aiProvider.Text}
 })
 $script:aiProvider.Add_SelectedIndexChanged({$script:aiGreeting.Text=$script:aiProvider.Text})
@@ -305,30 +391,65 @@ $script:aiChatBox.WordWrap=$true
 $script:aiChatBox.RightMargin=0
 $script:aiInput.BorderStyle='None'
 $script:aiWelcome.Height=302
-$script:aiInput.BorderStyle='FixedSingle'
-$script:aiInput.ScrollBars='Vertical'
-$script:aiInput.SetBounds(62,378,153,48)
-$btnAiAttach.SetBounds(9,380,46,44)
-$btnAiAttach.Font=[Drawing.Font]::new('Segoe UI',13,[Drawing.FontStyle]::Bold)
-$script:aiModelQuick.SetBounds(222,388,130,30)
-$btnAiSend.SetBounds(359,380,62,44)
-foreach($c in $btnAiSend,$script:aiModelQuick){$c.Anchor='Bottom,Right'}
-$btnAiAttach.Anchor='Bottom,Left'
+$script:aiComposer=New-Object JebChat.Surface
+$script:aiComposer.Composer=$true
+$pnlAiChat.Controls.Add($aiComposer)
+$script:aiInput.BorderStyle='None'
+$script:aiInput.ScrollBars='None'
+$script:aiModelQuick.FlatStyle='Flat'
+foreach($c in $btnAiAttach,$script:aiInput,$script:aiModelQuick,$btnAiSend){
+    $aiComposer.Controls.Add($c)
+    $c.BackColor=[Drawing.Color]::White
+    $c.ForeColor=[Drawing.Color]::FromArgb(24,40,60)
+}
+foreach($c in $btnAiAttach,$btnAiSend){
+    $c.FlatStyle='Flat'
+    $c.FlatAppearance.BorderSize=0
+    $c.Font=[Drawing.Font]::new('Segoe UI',16)
+}
+$btnAiSend.Text='↑'
+$btnAiSend.AccessibleName='Gửi'
+$script:aiHint=Add-Label $aiComposer 'Hỏi AI' 54 17 95 $false 24
+$aiHint.BackColor=[Drawing.Color]::White
+$aiHint.ForeColor=[Drawing.Color]::SlateGray
+$aiHint.Cursor='IBeam'
+$aiHint.Add_Click({[void]$script:aiInput.Focus()})
+$aiHint.BringToFront()
 $btnAiClear.Anchor='Top,Right'
-$script:aiChatBox.Anchor='Top,Left,Right,Bottom'
 $script:aiWelcome.Anchor='Top,Left,Right,Bottom'
 foreach($c in $script:aiWelcome.Controls){$c.Anchor='Top,Left,Right'}
 function Resize-JebChat {
     $pnlAiChat.Width=[Math]::Max(432,$tabAi.ClientSize.Width-202)
     $pnlAiChat.Height=[Math]::Max(448,$tabAi.ClientSize.Height-18)
-    $w=$pnlAiChat.ClientSize.Width
-    $y=$pnlAiChat.ClientSize.Height-68
-    $mw=[Math]::Min(232,[int]($w*0.31))
-    $btnAiAttach.SetBounds(10,($y+2),46,44)
-    $btnAiSend.SetBounds(($w-72),($y+2),62,44)
-    $script:aiModelQuick.SetBounds(($w-82-$mw),($y+10),$mw,30)
-    $script:aiInput.SetBounds(64,$y,($w-155-$mw),48)
+    $w=$pnlAiChat.ClientSize.Width-24
+    $mw=[Math]::Min(232,[int]($w*0.34))
+    $iw=$w-$mw-122
+    $tall=$script:aiInput.Text.Contains([char]10) -or [Windows.Forms.TextRenderer]::MeasureText($script:aiInput.Text,$script:aiInput.Font).Width -gt $iw
+    $h=if($tall){94}else{60}
+    $y=$pnlAiChat.ClientSize.Height-$h-10
+    $aiComposer.SetBounds(12,$y,$w,$h)
+    $btnAiAttach.SetBounds(10,($h/2-19),38,38)
+    $btnAiSend.SetBounds(($w-48),($h/2-19),36,38)
+    $script:aiModelQuick.SetBounds(($w-55-$mw),($h/2-12),$mw,26)
+    $script:aiInput.SetBounds(54,18,$iw,($h-36))
+    $script:aiHint.Visible=(!$script:aiInput.TextLength -and !$script:aiInput.Focused)
+    $dark=$pnlAiChat.BackColor.GetBrightness() -lt 0.5
+    $aiComposer.BackColor=$pnlAiChat.BackColor
+    $fill=if($dark){[Drawing.Color]::FromArgb(34,46,63)}else{[Drawing.Color]::White}
+    $ink=if($dark){[Drawing.Color]::WhiteSmoke}else{[Drawing.Color]::FromArgb(24,40,60)}
+    foreach($part in $btnAiAttach,$btnAiSend,$script:aiModelQuick,$script:aiInput,$script:aiHint){
+        $part.BackColor=$fill
+        $part.ForeColor=$ink
+    }
+    $script:aiHint.ForeColor=if($dark){[Drawing.Color]::LightGray}else{[Drawing.Color]::SlateGray}
+    $script:aiStream.SetBounds(10,62,$w,($y-68))
+    $script:aiWelcome.Height=$y-68
+    $aiComposer.Invalidate()
 }
+$script:aiInput.Add_TextChanged({Resize-JebChat})
+$script:aiInput.Add_GotFocus({$script:aiHint.Visible=$false;$aiComposer.Invalidate()})
+$script:aiInput.Add_LostFocus({Resize-JebChat})
+$pnlAiChat.Add_BackColorChanged({Resize-JebChat})
 $tabAi.Add_SizeChanged({Resize-JebChat})
 $pnlAiChat.Add_VisibleChanged({if($pnlAiChat.Visible){Resize-JebChat}})
 Resize-JebChat

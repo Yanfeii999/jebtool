@@ -3709,6 +3709,7 @@ namespace JebtoolTheme {
         private void HookRecursive(Control parent) {
             foreach (Control c in parent.Controls) {
                 if (c == null) continue;
+                if (c.GetType().Namespace == "JebChat") continue;
                 if (object.ReferenceEquals(c, _modeBadge)) continue;
                 bool isExcluded = IsExcludedOrDescendant(c);
                 EnableDoubleBuffering(c);
@@ -11850,7 +11851,7 @@ function Add-Button {
 Update-JebtoolLoading $script:JebLoadingForm 62 'Đang khởi tạo giao diện Jebtool & bộ máy Theme...' 10
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text            = "Jebtool v1.1.6 — Quản trị Active Directory & Windows Server"
+$form.Text            = "Jebtool v1.1.7 — Quản trị Active Directory & Windows Server"
 $form.ClientSize      = New-Object System.Drawing.Size(1102, 658)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.MinimumSize     = New-Object System.Drawing.Size([Math]::Min(1118, $wa.Width), [Math]::Min(690, $wa.Height))
@@ -11894,7 +11895,7 @@ $picHdrLogo.Image     = Get-JebtoolImageFromB64 $script:JebBadgeB64
 $pnlHeader.Controls.Add($picHdrLogo)
 
 $lblHdrTitle = New-Object System.Windows.Forms.Label
-$lblHdrTitle.Text        = "JEBTOOL v1.1.6  —  Quản trị Active Directory & Windows Server"
+$lblHdrTitle.Text        = "JEBTOOL v1.1.7  —  Quản trị Active Directory & Windows Server"
 $lblHdrTitle.UseMnemonic = $false
 $lblHdrTitle.Font        = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
 $lblHdrTitle.ForeColor   = [System.Drawing.Color]::FromArgb(15, 23, 42)
@@ -20527,22 +20528,13 @@ function Show-JebAiPanel {
 }
 function Add-JebChatBubble {
     param([string]$Who, [string]$Text)
-    $script:aiChatBox.SelectionStart = $script:aiChatBox.TextLength
-    $script:aiChatBox.SelectionLength = 0
-    if ($Who -eq "Bạn") {
-        $script:aiChatBox.SelectionColor = if ($script:aiChatBox.BackColor.GetBrightness() -lt 0.5){[Drawing.Color]::LightSkyBlue}else{[Drawing.Color]::FromArgb(29,78,216)}
-        $script:aiChatBox.SelectionAlignment = "Right"
-    } else {
-        $script:aiChatBox.SelectionColor = $script:aiChatBox.ForeColor
-        $script:aiChatBox.SelectionAlignment = "Left"
-    }
-    $script:aiChatBox.SelectionFont = $fontBold
-    $script:aiChatBox.SelectedText=("$Who`r`n")
-    $script:aiChatBox.SelectionStart = $script:aiChatBox.TextLength
-    $script:aiChatBox.SelectionLength = 0
-    $script:aiChatBox.SelectionFont = $fontMain
+    $box=New-Object Windows.Forms.RichTextBox
+    $box.Font=$fontMain
+    $box.ForeColor=$script:aiChatBox.ForeColor
+    $box.SelectionAlignment='Left'
+    $box.SelectionFont = $fontMain
     if($Who -eq 'Bạn'){
-        $script:aiChatBox.SelectedText=("$Text`r`n`r`n")
+        $box.SelectedText=("$Text`r`n`r`n")
     }else{
         $code=$false
         foreach($line in ($Text -split '\r?\n')){
@@ -20560,14 +20552,18 @@ function Add-JebChatBubble {
                 $display=$part
                 if($bold){$display=$part.Substring(2,$part.Length-4)}
                 elseif(!$code -and $part -match '^([`*])(.+)\1$'){$display=$part.Substring(1,$part.Length-2)}
-                $script:aiChatBox.SelectionFont=if($heading -or $bold){$fontBold}else{$fontMain}
-                $script:aiChatBox.SelectedText=$display
+                $box.SelectionFont=if($heading -or $bold){$fontBold}else{$fontMain}
+                $box.SelectedText=$display
             }
-            $script:aiChatBox.SelectedText=[Environment]::NewLine
+            $box.SelectedText=[Environment]::NewLine
         }
-        $script:aiChatBox.SelectedText=[Environment]::NewLine
+        $box.SelectedText=[Environment]::NewLine
     }
-    $script:aiChatBox.ScrollToCaret()
+    $box.Select($box.Text.TrimEnd().Length,($box.TextLength-$box.Text.TrimEnd().Length))
+    $box.SelectedText=''
+    $script:aiChatBox.AppendText($box.Text+[Environment]::NewLine)
+    $script:aiStream.BackColor=$pnlAiChat.BackColor
+    $script:aiStream.Append($box,($Who -eq 'Bạn'))
 }
 function Save-JebAiSettings {
     $keyEnc = ""
