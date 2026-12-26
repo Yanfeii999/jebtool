@@ -7,6 +7,15 @@ param([string]$JebDesktop = '')
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+if ($JebDesktop) {
+    try {
+        Add-Type -Namespace Jebtool -Name DesktopIdentity -MemberDefinition '
+            [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet=System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling=true)]
+            public static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+        ' -ErrorAction Stop
+        [void][Jebtool.DesktopIdentity]::SetCurrentProcessExplicitAppUserModelID('Jebtool.ServerManager')
+    } catch { Write-Warning $_.Exception.Message }
+}
 [System.Windows.Forms.Application]::EnableVisualStyles()
 # ==============================================================================
 # JEBTOOL SECURITY, ANTI-COPY, HWID LICENSE GATE & LOADING SCREEN
@@ -11851,7 +11860,7 @@ function Add-Button {
 Update-JebtoolLoading $script:JebLoadingForm 62 'Đang khởi tạo giao diện Jebtool & bộ máy Theme...' 10
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text            = "Jebtool v1.1.7 — Quản trị Active Directory & Windows Server"
+$form.Text            = "Jebtool v1.1.8 — Quản trị Active Directory & Windows Server"
 $form.ClientSize      = New-Object System.Drawing.Size(1102, 658)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.MinimumSize     = New-Object System.Drawing.Size([Math]::Min(1118, $wa.Width), [Math]::Min(690, $wa.Height))
@@ -11895,7 +11904,7 @@ $picHdrLogo.Image     = Get-JebtoolImageFromB64 $script:JebBadgeB64
 $pnlHeader.Controls.Add($picHdrLogo)
 
 $lblHdrTitle = New-Object System.Windows.Forms.Label
-$lblHdrTitle.Text        = "JEBTOOL v1.1.7  —  Quản trị Active Directory & Windows Server"
+$lblHdrTitle.Text        = "JEBTOOL v1.1.8  —  Quản trị Active Directory & Windows Server"
 $lblHdrTitle.UseMnemonic = $false
 $lblHdrTitle.Font        = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
 $lblHdrTitle.ForeColor   = [System.Drawing.Color]::FromArgb(15, 23, 42)

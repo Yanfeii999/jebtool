@@ -4,7 +4,7 @@ use std::{
     env,
     fs::{self, OpenOptions},
     io::{self, Write},
-    os::windows::fs::OpenOptionsExt,
+    os::windows::{fs::OpenOptionsExt, process::CommandExt},
     path::PathBuf,
     process::Command,
 };
@@ -50,7 +50,10 @@ fn desktop() -> io::Result<()> {
             env::var_os("SystemRoot").ok_or_else(|| io::Error::other("Missing SystemRoot"))?,
         )
         .join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+        // WinForms owns the visible UI. Do not allocate a second console.
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         let status = Command::new(shell)
+            .creation_flags(CREATE_NO_WINDOW)
             .args(["-NoLogo", "-NoProfile", "-STA", "-File"])
             .arg(&path)
             .arg("-JebDesktop")

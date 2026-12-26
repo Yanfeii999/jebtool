@@ -35,6 +35,7 @@ try{
 }
 if($Window -or $Manager){
     $old=@(Get-Process -Name powershell -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+    $terminals=@(Get-Process -Name WindowsTerminal,conhost -ErrorAction SilentlyContinue | Where-Object MainWindowHandle | Select-Object -ExpandProperty Id)
     $app=Start-Process -FilePath $exePath -PassThru
     try{
         for($i=0;$i -lt 80;$i++){
@@ -45,7 +46,14 @@ if($Window -or $Manager){
             Start-Sleep -Milliseconds 300
         }
         if(!$gate){throw 'Original license window not found'}
-        Write-Host 'PASS direct manager startup without WPF launcher'
+        Add-Type -Namespace JebTest -Name Window -MemberDefinition '
+            [System.Runtime.InteropServices.DllImport("user32.dll")]
+            public static extern IntPtr SendMessage(IntPtr hwnd, int msg, IntPtr wp, IntPtr lp);
+        '
+        $icon=[JebTest.Window]::SendMessage($gate.MainWindowHandle,128,[IntPtr]1,[IntPtr]::Zero)
+        $extra=Get-Process -Name WindowsTerminal,conhost -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and $_.Id -notin $terminals }
+        if($icon -eq [IntPtr]::Zero -or $extra){throw "Unexpected startup icon=$icon terminal=$extra"}
+        Write-Host 'PASS license window with icon and no new terminal window'
         [void]$gate.CloseMainWindow()
         if(!$app.WaitForExit(8000) -or $app.ExitCode -ne 0){throw 'Unexpected exit'}
     }finally{$app.Dispose()}

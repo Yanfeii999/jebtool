@@ -1,6 +1,6 @@
-# Jebtool 1.1.7 cho Windows x64
+# Jebtool 1.1.8 cho Windows x64
 
-[Tải Jebtool-v1.1.7.exe](Jebtool-Release/Jebtool-v1.1.7.exe) và bấm đúp để mở. Đây là một file phát hành có sẵn .NET 8 Desktop, giao diện WPF và công cụ quản trị Rust. Bản này chưa ký Authenticode. [Đối chiếu SHA-256](Jebtool-Release/Jebtool-v1.1.7.exe.sha256) nếu cần.
+[Tải Jebtool-v1.1.8.exe](Jebtool-Release/Jebtool-v1.1.8.exe) và bấm đúp để mở. Đây là một file phát hành có sẵn .NET 8 Desktop, giao diện WPF và công cụ quản trị Rust. Bản này chưa ký Authenticode. [Đối chiếu SHA-256](Jebtool-Release/Jebtool-v1.1.8.exe.sha256) nếu cần.
 
 ## Nếu Chrome báo “Chưa xác minh”
 
