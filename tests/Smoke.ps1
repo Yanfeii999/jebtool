@@ -124,6 +124,7 @@ Assert-Jeb ($aiChatBox.Text.Contains($script:JebPolicy.refusal) -and !$script:je
 Assert-Jeb ((Find-JebTopic 'Cấu hình DHCP trên Windows Server' @()).title -eq 'DHCP') 'DHCP scope'
 Assert-Jeb ((Find-JebTopic 'Cách sửa?' @(@{role='user';content='Lỗi DNS'})).title -eq 'DNS') 'follow up'
 Assert-Jeb (!(Find-JebTopic 'social media trends' @())) 'no false AD match'
+Assert-Jeb ($mcpTabs.TabPages.Count -eq 4 -and $mcpResult.Parent -eq $mcpTabs.TabPages[1]) 'MCP grouped pages'
 Update-JebMcpAgentConfig
 Assert-Jeb ($mcpAgentConfig.Text.Contains('--mcp-server')) 'agent config'
 Add-JebChatBubble 'Bạn' 'Chữ tiếng Việt ồ ờ Đ'

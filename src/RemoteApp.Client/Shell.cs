@@ -105,8 +105,10 @@ internal sealed partial class Shell : Window
     private void Render(){
         Theme();
         content.Children.Clear();
-        var mark=new Border {Width=40,Height=40,Background=Hex("#096BDA"),CornerRadius=new(12),
-            Child=new TextBlock {FontFamily=Symbols,FontSize=21,Text="\uE8AF",Foreground=Brushes.White,HorizontalAlignment=Align.Center}};
+        using var logo=typeof(Shell).Assembly.GetManifestResourceStream("Jebtool.Logo")!;
+        var icon=new IconBitmapDecoder(logo,BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad).Frames.MaxBy(f=>f.PixelWidth)!;
+        Icon=icon;
+        var mark=new Image{Source=icon,Width=44,Height=44};
         var brand=Row(mark,Space(Stack(Text("Jebtool",17,"Ink",true),Text(T("Quản trị máy chủ","Server management"),12,"Muted")),left:12));
         Button Language(string label,bool chosen){
             var b=Btn(label,()=>{prefs.English=label=="EN";Save(); Render();},chosen);b.Padding=new(13,6,13,6);return b;
@@ -127,7 +129,7 @@ internal sealed partial class Shell : Window
         Tab("desk","\uE7F8",T("Kết nối","Connect"));
         Tab("ai","\uE8BD",T("Trợ lý AI","AI assistant"));
         Tab("log","\uE81C",T("Nhật ký","Activity"));
-        var info=Stack(Text(Environment.MachineName,13,"Ink",true),Space(Text("Windows • "+Environment.OSVersion.Version.Build,12,"Muted"),5),Space(Text("Jebtool 1.1.2",12,"Muted"),5));
+        var info=Stack(Text(Environment.MachineName,13,"Ink",true),Space(Text("Windows • "+Environment.OSVersion.Version.Build,12,"Muted"),5),Space(Text("Jebtool 1.1.3",12,"Muted"),5));
         var side=new Border{Background=B("Paper"),BorderBrush=B("Edge"),BorderThickness=new(0,0,1,0),Padding=new(14,18,14,23),Child=Rows(nav,new Border(),Space(info,left:12))};
         UIElement body=page switch {"server"=>ServerPage(),"desk"=>Home(),"ai"=>Assistant(),"api"=>ApiSettings(),"mcp"=>McpPage(),"log"=>Activity(),_=>Settings()};
         var status=Text(T(noteVi,noteEn),13,"Accent",true);

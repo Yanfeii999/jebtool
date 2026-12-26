@@ -9086,6 +9086,7 @@ function New-DesktopShortcut {
             }
         }
 
+        if($env:JEBTOOL_TOOLS_SIGNAL -and $env:JEBTOOL_PUBLIC_EXE){$procExe=$env:JEBTOOL_PUBLIC_EXE}
         $targetPath = ""
         $targetArgs = ""
         $workDir    = $baseDir
@@ -11849,7 +11850,7 @@ function Add-Button {
 Update-JebtoolLoading $script:JebLoadingForm 62 'Đang khởi tạo giao diện Jebtool & bộ máy Theme...' 10
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text            = "Jebtool v1.1.2 — Quản trị Active Directory & Windows Server"
+$form.Text            = "Jebtool v1.1.3 — Quản trị Active Directory & Windows Server"
 $form.ClientSize      = New-Object System.Drawing.Size(1102, 658)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.MinimumSize     = New-Object System.Drawing.Size([Math]::Min(1118, $wa.Width), [Math]::Min(690, $wa.Height))
@@ -11893,7 +11894,7 @@ $picHdrLogo.Image     = Get-JebtoolImageFromB64 $script:JebBadgeB64
 $pnlHeader.Controls.Add($picHdrLogo)
 
 $lblHdrTitle = New-Object System.Windows.Forms.Label
-$lblHdrTitle.Text        = "JEBTOOL v1.1.2  —  Quản trị Active Directory & Windows Server"
+$lblHdrTitle.Text        = "JEBTOOL v1.1.3  —  Quản trị Active Directory & Windows Server"
 $lblHdrTitle.UseMnemonic = $false
 $lblHdrTitle.Font        = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
 $lblHdrTitle.ForeColor   = [System.Drawing.Color]::FromArgb(15, 23, 42)
@@ -20491,7 +20492,40 @@ foreach ($b in @($btnJevSave, $btnJevCheck, $btnJevAsk, $btnMcpCopyConfig, $btnM
     $b.Font = $fontBold
     $b.TextAlign = "MiddleCenter"
 }
-$pnlMcp.AutoScrollMinSize = New-Object System.Drawing.Size(0, 990)
+$pnlMcp.AutoScroll=$false
+$mcpChildren=@($pnlMcp.Controls)
+$script:mcpTabs=New-Object System.Windows.Forms.TabControl
+$mcpTabs.Dock='Fill'
+$mcpTabs.Font=$fontMain
+$pnlMcp.Controls.Add($mcpTabs)
+foreach($caption in 'Máy chủ','Công cụ','Agent','Jev'){
+    $sheet=New-Object System.Windows.Forms.TabPage
+    $sheet.Text=$caption
+    $sheet.AutoScroll=$true
+    $mcpTabs.TabPages.Add($sheet)
+}
+foreach($control in $mcpChildren){
+    $y=$control.Top
+    if($y -ge 714){$idx=1;$offset=704}
+    elseif($y -ge 432){$idx=0;$offset=422}
+    elseif($y -ge 241){$idx=2;$offset=231}
+    else{$idx=3;$offset=0}
+    $mcpTabs.TabPages[$idx].Controls.Add($control)
+    $control.Top=$y-$offset
+}
+$script:mcpAgentConfig.Height=210
+$script:mcpAgentConfig.WordWrap=$true
+$script:mcpAgentConfig.ScrollBars='Vertical'
+$script:mcpAgentLocation.Top=314
+$script:mcpAgentLocation.Height=60
+$script:mcpConfigBox.Height=170
+$btnMcpSave.Top=$btnMcpBack.Top=330
+$script:mcpResult.Height=215
+$script:mcpArgs.Width=192
+$script:mcpConfigBox.WordWrap=$true
+foreach($label in $mcpTabs.TabPages[1].Controls){
+    if($label.Text -like 'Tham số JSON*'){$label.Text='Tham số JSON'}
+}
 $pnlAiSettings.AutoScrollMinSize = New-Object System.Drawing.Size(0, 424)
 
 function Show-JebAiPanel {
@@ -20602,7 +20636,7 @@ $btnAiSave.Add_Click({ Invoke-JebRead "Lưu cài đặt AI" { Save-JebAiSettings
 . "$PSScriptRoot/modules/Ai.ps1"
 
 function Update-JebMcpAgentConfig {
-    $exe = $JebDesktop
+    $exe = if($env:JEBTOOL_TOOLS_SIGNAL -and $env:JEBTOOL_PUBLIC_EXE){$env:JEBTOOL_PUBLIC_EXE}else{$JebDesktop}
     if (-not $exe) { $script:mcpAgentConfig.Text = ''; $script:mcpAgentLocation.Text = 'Mở Jebtool.exe để lấy cấu hình MCP.';return }
     $agent = $script:mcpAgent.Text
     if ($agent -eq "Codex") {

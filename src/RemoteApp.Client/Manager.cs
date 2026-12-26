@@ -39,7 +39,10 @@ internal static class Manager
             var info=new ProcessStartInfo(file){
                 UseShellExecute=false,WorkingDirectory=dir,RedirectStandardInput=metrics,RedirectStandardOutput=metrics
             };
-            if(signal!=null)info.Environment["JEBTOOL_TOOLS_SIGNAL"]=signal;
+            if(signal!=null){
+                info.Environment["JEBTOOL_TOOLS_SIGNAL"]=signal;
+                info.Environment["JEBTOOL_PUBLIC_EXE"]=Environment.ProcessPath!;
+            }
             if(metrics)info.ArgumentList.Add("--mcp-server");
             return Process.Start(info)??throw new IOException();
         }
