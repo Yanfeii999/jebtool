@@ -206,5 +206,35 @@ $script:aiModelQuick.SetBounds(12,406,218,30)
 $btnAiSend.SetBounds(240,402,76,34)
 $btnAiClear.SetBounds(322,402,96,34)
 $script:aiGreeting.Font=[Drawing.Font]::new('Segoe UI',11,[Drawing.FontStyle]::Bold)
+$script:aiGreeting.Text=$script:aiProvider.Text
+$script:aiGreeting.TextAlign='MiddleLeft'
+$script:aiGreeting.SetBounds(16,6,396,28)
+$aiScope=Add-Label $pnlAiChat 'Windows Server   •   CCNA   •   MCSA' 16 34 394 $false 24
+$script:aiChatBox.SetBounds(12,65,406,279)
+$script:aiInput.SetBounds(12,353,406,44)
+$script:aiWelcome=New-Object Windows.Forms.Panel
+$script:aiWelcome.SetBounds(10,62,408,285)
+$pnlAiChat.Controls.Add($script:aiWelcome)
+$hello=Add-Label $script:aiWelcome 'Bạn cần hỗ trợ gì?' 8 25 390 $true 44
+$hello.Font=[Drawing.Font]::new('Segoe UI',16,[Drawing.FontStyle]::Bold)
+[void](Add-Label $script:aiWelcome 'Hỏi về Windows Server, Active Directory hoặc quản trị mạng. Chọn một câu hỏi để bắt đầu.' 8 76 390 $false 56)
+foreach($i in 0,1){
+    $question=@('Vì sao RDP không kết nối được?','Cách kiểm tra lỗi DNS trong domain?')[$i]
+    $sample=Add-Button $script:aiWelcome $question 8 (145+$i*50) 388 40
+    $sample.Add_Click({param($sender,$eventArgs)
+        $script:aiInput.Text=$sender.Text
+        $script:aiInput.SelectionStart=$script:aiInput.TextLength
+        [void]$script:aiInput.Focus()
+    })
+}
+$script:aiWelcome.BringToFront()
+$script:aiChatBox.Visible=$false
+$script:aiChatBox.Add_TextChanged({
+    $empty=$script:aiChatBox.TextLength -eq 0
+    $script:aiWelcome.Visible=$empty
+    $script:aiChatBox.Visible=!$empty
+    if($empty){$script:aiGreeting.Text=$script:aiProvider.Text}
+})
+$script:aiProvider.Add_SelectedIndexChanged({$script:aiGreeting.Text=$script:aiProvider.Text})
 $tabAi.AutoScroll=$true
 $script:aiModelQuick.Add_SelectionChangeCommitted({$script:aiModel.Text=$script:aiModelQuick.SelectedItem})

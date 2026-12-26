@@ -11850,7 +11850,7 @@ function Add-Button {
 Update-JebtoolLoading $script:JebLoadingForm 62 'Đang khởi tạo giao diện Jebtool & bộ máy Theme...' 10
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text            = "Jebtool v1.1.3 — Quản trị Active Directory & Windows Server"
+$form.Text            = "Jebtool v1.1.4 — Quản trị Active Directory & Windows Server"
 $form.ClientSize      = New-Object System.Drawing.Size(1102, 658)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.MinimumSize     = New-Object System.Drawing.Size([Math]::Min(1118, $wa.Width), [Math]::Min(690, $wa.Height))
@@ -11894,7 +11894,7 @@ $picHdrLogo.Image     = Get-JebtoolImageFromB64 $script:JebBadgeB64
 $pnlHeader.Controls.Add($picHdrLogo)
 
 $lblHdrTitle = New-Object System.Windows.Forms.Label
-$lblHdrTitle.Text        = "JEBTOOL v1.1.3  —  Quản trị Active Directory & Windows Server"
+$lblHdrTitle.Text        = "JEBTOOL v1.1.4  —  Quản trị Active Directory & Windows Server"
 $lblHdrTitle.UseMnemonic = $false
 $lblHdrTitle.Font        = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
 $lblHdrTitle.ForeColor   = [System.Drawing.Color]::FromArgb(15, 23, 42)
@@ -20493,39 +20493,21 @@ foreach ($b in @($btnJevSave, $btnJevCheck, $btnJevAsk, $btnMcpCopyConfig, $btnM
     $b.TextAlign = "MiddleCenter"
 }
 $pnlMcp.AutoScroll=$false
-$mcpChildren=@($pnlMcp.Controls)
-$script:mcpTabs=New-Object System.Windows.Forms.TabControl
-$mcpTabs.Dock='Fill'
-$mcpTabs.Font=$fontMain
-$pnlMcp.Controls.Add($mcpTabs)
-foreach($caption in 'Máy chủ','Công cụ','Agent','Jev'){
-    $sheet=New-Object System.Windows.Forms.TabPage
-    $sheet.Text=$caption
-    $sheet.AutoScroll=$true
-    $mcpTabs.TabPages.Add($sheet)
+# Retain the RPC controls for existing handlers without mounting the old pages.
+foreach($control in @($pnlMcp.Controls)){
+    if($control.Top -ge 241 -and $control.Top -lt 432){
+        $control.Top-=225
+    }else{
+        $pnlMcp.Controls.Remove($control)
+    }
 }
-foreach($control in $mcpChildren){
-    $y=$control.Top
-    if($y -ge 714){$idx=1;$offset=704}
-    elseif($y -ge 432){$idx=0;$offset=422}
-    elseif($y -ge 241){$idx=2;$offset=231}
-    else{$idx=3;$offset=0}
-    $mcpTabs.TabPages[$idx].Controls.Add($control)
-    $control.Top=$y-$offset
-}
-$script:mcpAgentConfig.Height=210
-$script:mcpAgentConfig.WordWrap=$true
-$script:mcpAgentConfig.ScrollBars='Vertical'
-$script:mcpAgentLocation.Top=314
-$script:mcpAgentLocation.Height=60
-$script:mcpConfigBox.Height=170
-$btnMcpSave.Top=$btnMcpBack.Top=330
-$script:mcpResult.Height=215
-$script:mcpArgs.Width=192
-$script:mcpConfigBox.WordWrap=$true
-foreach($label in $mcpTabs.TabPages[1].Controls){
-    if($label.Text -like 'Tham số JSON*'){$label.Text='Tham số JSON'}
-}
+$script:mcpAgentConfig.SetBounds(12,105,404,212)
+$script:mcpAgentConfig.ReadOnly=$true
+$script:mcpAgentConfig.WordWrap=$false
+$script:mcpAgentConfig.ScrollBars='Both'
+$script:mcpAgentLocation.SetBounds(12,328,404,60)
+$pnlMcp.Controls.Add($btnMcpBack)
+$btnMcpBack.SetBounds(220,397,192,34)
 $pnlAiSettings.AutoScrollMinSize = New-Object System.Drawing.Size(0, 424)
 
 function Show-JebAiPanel {
@@ -20645,8 +20627,17 @@ function Update-JebMcpAgentConfig {
         $script:mcpAgentLocation.Text = "Codex · %USERPROFILE%\.codex\config.toml"
     } else {
         $rootKey = if ($agent -eq "VS Code") { "servers" } else { "mcpServers" }
-        $cfg = [ordered]@{ $rootKey = [ordered]@{ jebtool = [ordered]@{ command = $exe; args = @("--mcp-server") } } }
-        $script:mcpAgentConfig.Text = $cfg | ConvertTo-Json -Depth 5
+        $pathLiteral=ConvertTo-Json -InputObject ([string]$exe) -Compress
+        $script:mcpAgentConfig.Text = (@(
+            '{'
+            ('  "'+$rootKey+'": {')
+            '    "jebtool": {'
+            ('      "command": '+$pathLiteral+',')
+            '      "args": ["--mcp-server"]'
+            '    }'
+            '  }'
+            '}'
+        ) -join [Environment]::NewLine)
         $script:mcpAgentLocation.Text = switch ($agent) {
             "Cursor" { "Cursor · %USERPROFILE%\.cursor\mcp.json" }
             "Gemini CLI" { "Gemini CLI · %USERPROFILE%\.gemini\settings.json" }

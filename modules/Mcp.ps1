@@ -172,7 +172,7 @@ $btnMcpConnect.Add_Click({
             param($res)
             $script:rpcSession=$res[0]
             $script:McpTools=$script:rpcSession.Tools
-            if($script:mcpTabs){$script:mcpTabs.SelectedIndex=1}
+
             foreach($tool in $script:McpTools){[void]$script:mcpToolList.Items.Add("$($tool.name) • $($tool.description)")}
             if ($script:McpTools.Count){$script:mcpToolList.SelectedIndex=0}
             $script:mcpResult.Text="Đã kết nối • $($script:McpTools.Count) công cụ • MCP $($script:rpcSession.Protocol)"

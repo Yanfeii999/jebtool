@@ -118,13 +118,25 @@ Write-Host "PASS Zabbix mock, mail transition, live measurement rows $($script:r
 $script:AiHistory=[Collections.ArrayList]::new()
 . (Get-JebPanelSetup '$pnlAiLeft = New-Object' 'function Show-JebAiPanel')
 . "$root\modules\Ai.ps1"
+. (Get-JebPanelSetup '$btnAiNew.Add_Click({' '$btnAiSettings.Add_Click(')
+$modelBefore=$aiModelQuick.Text
+$sample.PerformClick()
+Assert-Jeb ($aiInput.Text -eq $sample.Text -and $aiModelQuick.Text -eq $modelBefore -and $aiModelQuick.Width -eq 218) 'prompt preserves model'
 $aiInput.Text='Viết bài thơ về bóng đá DNS'
 $btnAiSend.PerformClick()
 Assert-Jeb ($aiChatBox.Text.Contains($script:JebPolicy.refusal) -and !$script:jebTasks.ContainsKey('AI')) 'offline topic rejection before key'
+Assert-Jeb ($aiChatBox.Visible -and !$aiWelcome.Visible) 'conversation shown'
+$btnAiNew.PerformClick()
+Assert-Jeb ($aiWelcome.Visible -and !$aiChatBox.Visible -and $aiModelQuick.Text -eq $modelBefore) 'new chat restores prompts'
 Assert-Jeb ((Find-JebTopic 'Cấu hình DHCP trên Windows Server' @()).title -eq 'DHCP') 'DHCP scope'
 Assert-Jeb ((Find-JebTopic 'Cách sửa?' @(@{role='user';content='Lỗi DNS'})).title -eq 'DNS') 'follow up'
 Assert-Jeb (!(Find-JebTopic 'social media trends' @())) 'no false AD match'
-Assert-Jeb ($mcpTabs.TabPages.Count -eq 4 -and $mcpResult.Parent -eq $mcpTabs.TabPages[1]) 'MCP grouped pages'
+Assert-Jeb ($mcpAgent.Parent -eq $pnlMcp -and !$mcpResult.Parent -and !$jevKey.Parent -and !$mcpServerName.Parent) 'Agent only'
+$mcpAgent.Text='Antigravity'
+Update-JebMcpAgentConfig
+$parsed=$mcpAgentConfig.Text|ConvertFrom-Json
+Assert-Jeb ($parsed.mcpServers.jebtool.command -eq $JebDesktop -and $parsed.mcpServers.jebtool.args[0] -eq '--mcp-server') 'Antigravity config'
+$mcpAgent.Text='Codex'
 Update-JebMcpAgentConfig
 Assert-Jeb ($mcpAgentConfig.Text.Contains('--mcp-server')) 'agent config'
 Add-JebChatBubble 'Bạn' 'Chữ tiếng Việt ồ ờ Đ'

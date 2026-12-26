@@ -1,6 +1,6 @@
-# Jebtool 1.1.3 cho Windows x64
+# Jebtool 1.1.4 cho Windows x64
 
-[Tải Jebtool-v1.1.3.exe](Jebtool-Release/Jebtool-v1.1.3.exe) và bấm đúp để mở. Đây là một file phát hành có sẵn .NET 8 Desktop, giao diện WPF và công cụ quản trị Rust. Bản này chưa ký Authenticode. [Đối chiếu SHA-256](Jebtool-Release/Jebtool-v1.1.3.exe.sha256) nếu cần.
+[Tải Jebtool-v1.1.4.exe](Jebtool-Release/Jebtool-v1.1.4.exe) và bấm đúp để mở. Đây là một file phát hành có sẵn .NET 8 Desktop, giao diện WPF và công cụ quản trị Rust. Bản này chưa ký Authenticode. [Đối chiếu SHA-256](Jebtool-Release/Jebtool-v1.1.4.exe.sha256) nếu cần.
 
 ## Nếu Chrome báo “Chưa xác minh”
 
@@ -34,7 +34,7 @@ Nếu có mô hình nhận diện hộp thoại lỗi được cấp phép, đ�
 - **Giám sát** — Đo máy này để xem bộ đếm Windows. Quét ngay để kiểm tra thêm các đích và cổng đã nhập. Bảng phân biệt dung lượng đĩa với thời gian đĩa bận. Đối chiếu Page Faults với Pages/sec trước khi kết luận thiếu RAM.
 - **Zabbix** — Cần Zabbix 7.x, agent đang chạy và có thể liên lạc trên cổng 10050. Điền URL HTTPS của frontend, token API có quyền tương ứng, tên nhóm và template đã có. Dùng tên máy mà Zabbix phân giải được hoặc IPv4. Tự cấu hình tạo host hoặc bổ sung liên kết thiếu. Chọn lấy sự cố để đọc Problems. Nếu có lỗi giữa chừng, kiểm tra các host đã tạo trước khi chạy lại.
 - **Thư tự động** — Trong Giám sát, nhập máy chủ SMTP hỗ trợ STARTTLS, người gửi, người nhận và tài khoản nếu cần. Thử gửi thư. Bật thông báo, lưu cấu hình, tắt Chạy thử khi sẵn sàng và bật Tự quét. Jebtool gửi theo thay đổi trạng thái khi ứng dụng còn mở. Phiên mới sẽ thông báo lại sự cố đang xảy ra. Cảnh báo khi máy mất điện cần Zabbix và kênh thông báo chạy trên máy khác.
-- **AI & MCP** — Chọn nhà cung cấp, nhập khóa riêng, tải danh sách model, chọn model chat và lưu. Enter gửi, Shift+Enter xuống dòng. Chỉ bật đính kèm số liệu khi muốn gửi thông tin giám sát tới nhà cung cấp. Với MCP chọn jebtool, kết nối và gọi `system_status` với `{}` để đọc CPU, RAM và uptime. Trong cấu hình agent, đường dẫn trỏ tới EXE hiện tại. Với bên thứ ba, xem lại lệnh và quyền truy cập trước khi kết nối.
+- **AI & MCP** — Chọn nhà cung cấp, nhập khóa riêng, tải danh sách model, chọn model chat và lưu. Enter gửi, Shift+Enter xuống dòng. Chỉ bật đính kèm số liệu khi muốn gửi thông tin giám sát tới nhà cung cấp. Trong MCP, chọn Agent rồi sao chép cấu hình. Trong cấu hình agent, đường dẫn trỏ tới EXE hiện tại. Với bên thứ ba, xem lại lệnh và quyền truy cập trước khi kết nối.
 - **VPN & Remote** — Hai bên dùng Quick Assist để hỗ trợ bằng mã và xác nhận chia sẻ. Windows Remote Assistance có thể dùng khi máy hỗ trợ. Remote Desktop mở giao diện đăng nhập chuẩn của Windows. Các tiện ích này phụ thuộc phiên bản và cấu hình Windows.
 
 Cấu hình mới bảo vệ khóa AI, cấu hình MCP và thông tin đăng nhập giám sát bằng DPAPI của tài khoản Windows. Nếu từng dùng mcp.json cũ, ứng dụng chỉ nhập khi chưa có bản DPAPI và giữ nguyên tệp cũ. Kiểm tra thông tin riêng tư trong tệp đó.
