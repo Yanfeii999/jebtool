@@ -133,6 +133,7 @@ Assert-Jeb ($script:resultRows.Count -gt 1 -and $script:resultRows[0][0] -like '
 Write-Host "PASS Zabbix mock, mail transition, live measurement rows $($script:resultRows.Count) $($script:resultRows[0][0])"
 $script:AiHistory=[Collections.ArrayList]::new()
 . (Get-JebPanelSetup '$pnlAiLeft = New-Object' 'function Show-JebAiPanel')
+$script:chatRoot=Join-Path $env:TEMP ([guid]::NewGuid().ToString())
 . "$root\modules\Ai.ps1"
 . (Get-JebPanelSetup '$btnAiNew.Add_Click({' '$btnAiSettings.Add_Click(')
 Add-JebChatBubble 'Jebtool AI' "### DHCP`r`n**Địa chỉ** 95% + 10.0.0.1"
@@ -156,23 +157,43 @@ try{
     $w.Dispose();$z.Dispose()
     Assert-Jeb ((Read-JebChatFile $doc) -eq 'DNS nội bộ') 'Word import'
 }finally{[IO.File]::Delete($doc)}
+$foldButton.PerformClick()
+Assert-Jeb ($folded -and !$btnAiSettings.Text -and $pnlAiLeft.Width -eq 50) 'collapsed icons'
+$foldButton.PerformClick()
+Assert-Jeb (!$folded -and $btnAiSettings.Text) 'expanded labels'
+Save-JebTurn 'DNS là gì?' 'Tên miền' ''
+Save-JebTurn 'Tiếp' 'Bản ghi A' ''
+$previousUrl=$aiBaseUrl.Text
+$aiBaseUrl.Text='https://test.invalid/v1'
+Assert-Jeb (!$aiRecent.Items.Count) 'provider isolation'
+$aiBaseUrl.Text=$previousUrl
+Reset-JebThread
+Update-JebThreads
+Assert-Jeb ($aiRecent.Items.Count -eq 1) 'one thread'
+$aiRecent.SelectedIndex=0
+Open-JebThread
+Assert-Jeb ($AiHistory.Count -eq 4 -and $aiChatBox.Text.Contains('Bản ghi A')) 'thread reload'
+Remove-JebThread
+Assert-Jeb (!$aiRecent.Items.Count) 'thread deletion'
 $tabAi.Width=910
 Resize-JebChat
 Assert-Jeb ($aiInput.Width -gt 300 -and $aiInput.BorderStyle -eq 'None' -and $btnAiAttach.Width -ge 36 -and $aiPicker.Width -gt 200) 'wide chat composer'
 if($env:JEBTOOL_LAYOUT_PREVIEW -eq '1'){
     $aiStream.Logo=[Drawing.Icon]::ExtractAssociatedIcon($JebDesktop)
+    Save-JebTurn 'DHCP là gì?' 'DHCP cấp địa chỉ IP.' ''
     $aiModelQuick.Text='openai/gpt-oss-120b'
     Add-JebChatBubble 'Bạn' 'DHCP là gì?'
     Add-JebChatBubble 'Jebtool AI' "DHCP cấp địa chỉ IP tự động cho thiết bị trong mạng.`r`n`r`n**Ví dụ**: máy khách nhận IP, gateway và DNS."
     Assert-Jeb ($aiStream.Controls[0].Controls[0].Text -eq 'DHCP là gì?' -and $aiStream.Controls[1].Controls[0].Text.Contains('DNS.')) 'bubble text'
     $preview=[Windows.Forms.Form]::new()
-    $preview.ClientSize=$pnlAiChat.Size
+    $preview.ClientSize=[Drawing.Size]::new(910,($pnlAiChat.Height+36))
+    $preview.Controls.Add($pnlAiLeft)
     $preview.Controls.Add($pnlAiChat)
-    $pnlAiChat.Location=[Drawing.Point]::Empty
+    Resize-JebChat
     $preview.Show()
     $btnAiClear.Focus()|Out-Null
     [Windows.Forms.Application]::DoEvents()
-    $bitmap=[Drawing.Bitmap]::new($pnlAiChat.Width,$pnlAiChat.Height)
+    $bitmap=[Drawing.Bitmap]::new(910,$preview.ClientSize.Height)
     try{
         Add-Type -Namespace JebTests -Name Snapshot -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr dest, uint flags);'
         $graphics=[Drawing.Graphics]::FromImage($bitmap)
@@ -180,7 +201,8 @@ if($env:JEBTOOL_LAYOUT_PREVIEW -eq '1'){
         try{[void][JebTests.Snapshot]::PrintWindow($preview.Handle,$dc,3)}finally{$graphics.ReleaseHdc($dc);$graphics.Dispose()}
         [void][IO.Directory]::CreateDirectory("$root\artifacts\checks")
         $bitmap.Save("$root\artifacts\checks\composer.png",[Drawing.Imaging.ImageFormat]::Png)
-    }finally{$bitmap.Dispose();$tabAi.Controls.Add($pnlAiChat);$preview.Close()}
+    }finally{$bitmap.Dispose();$tabAi.Controls.Add($pnlAiLeft);$tabAi.Controls.Add($pnlAiChat);$preview.Close()}
+    Remove-JebThread
 }
 $btnAiNew.PerformClick()
 Add-JebChatBubble 'Jebtool AI' (('DHCP máy chủ cấp phát địa chỉ IP. '*120))

@@ -65,6 +65,8 @@ function Read-JebReference($Topic,[string]$Question='') {
 function Set-JebAiBusy([bool]$Busy) {
     foreach ($c in $btnAiSend,$btnAiNew,$btnAiClear,$btnAiSettings,$btnAiSave,$btnAiTest,$btnAiCheckKey,$script:aiProvider,$script:aiBaseUrl,$script:aiModel,$script:aiKey,$script:aiModelQuick) {$c.Enabled=!$Busy}
     $script:aiPicker.Enabled=!$Busy
+    $script:aiRecent.Enabled=!$Busy
+    $btnAiMcp.Enabled=!$Busy
 }
 function Invoke-JebProvider($Req) {
     $url=$Req.Url.TrimEnd('/')
@@ -156,8 +158,7 @@ function Start-JebAi([string]$Action){
                 [void]$script:AiHistory.Add(@{role='user';content=$r.Question})
                 [void]$script:AiHistory.Add(@{role='assistant';content=$r.Reply})
                 if ($script:AiHistory.Count -gt 24){$script:AiHistory.RemoveRange(0,2)}
-                $script:aiRecent.Items.Insert(0,$r.Question)
-                if ($script:aiRecent.Items.Count -gt 24){$script:aiRecent.Items.RemoveAt(24)}
+                Save-JebTurn $r.Question $r.Reply $r.Source
                 Add-JebChatBubble 'Jebtool AI' ($r.Reply+$r.Source)
                 $script:pendingQuestion=$null
             } elseif ($r.Action -eq 'Models'){
@@ -189,11 +190,10 @@ $script:aiInput.Add_KeyDown({
         else{Start-JebAi 'Chat'}
     }
 })
-$script:aiRecent.Add_DoubleClick({
-    if ($script:aiRecent.SelectedItem){$script:aiInput.Text=[string]$script:aiRecent.SelectedItem;Show-JebAiPanel 'chat'}
-})
+# Conversations are opened by the sidebar.
 $script:aiBaseUrl.Add_TextChanged({
-    $script:aiRecent.Items.Clear()
+    Reset-JebThread
+    Update-JebThreads
     $script:aiKey.Clear()
     $script:AiHistory.Clear()
     $script:aiChatBox.Clear()
@@ -457,8 +457,7 @@ $btnAiClear.Anchor='Top,Right'
 $script:aiWelcome.Anchor='Top,Left,Right,Bottom'
 foreach($c in $script:aiWelcome.Controls){$c.Anchor='Top,Left,Right'}
 function Resize-JebChat {
-    $pnlAiChat.Width=[Math]::Max(432,$tabAi.ClientSize.Width-202)
-    $pnlAiChat.Height=[Math]::Max(448,$tabAi.ClientSize.Height-18)
+    if($script:navButtons){Resize-JebRail}
     $w=$pnlAiChat.ClientSize.Width-24
     $mw=[Math]::Min(232,[int]($w*0.34))
     $iw=$w-$mw-82
@@ -495,4 +494,155 @@ $tabAi.Add_SizeChanged({Resize-JebChat})
 $pnlAiChat.Add_VisibleChanged({if($pnlAiChat.Visible){Resize-JebChat}})
 Resize-JebChat
 $tabAi.AutoScroll=$true
-$script:aiModelQuick.Add_SelectionChangeCommitted({$script:aiModel.Text=$script:aiModelQuick.SelectedItem})
+function Get-JebThreadFolder {
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try {$key=[BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($aiBaseUrl.Text.Trim().TrimEnd('/'))))}
+    finally {$sha.Dispose()}
+    Join-Path $script:chatRoot $key
+}
+function Update-JebThreads {
+    $aiRecent.BeginUpdate()
+    try {
+        $aiRecent.Items.Clear()
+        $folder=Get-JebThreadFolder
+        if(!(Test-Path -LiteralPath $folder)){return}
+        foreach($file in (Get-ChildItem -LiteralPath $folder -Filter '*.chat' -File | Sort-Object LastWriteTimeUtc -Descending)){
+            try {
+                $secret=ConvertTo-SecureString ([IO.File]::ReadAllText($file.FullName)) -ErrorAction Stop
+                $entry=([Net.NetworkCredential]::new('',$secret).Password | ConvertFrom-Json -ErrorAction Stop)
+                $title=($entry.turns[0].question -replace '\s+',' ').Trim()
+                if($title.Length -gt 90){$title=$title.Substring(0,90)+'…'}
+                if($script:threadFilter.Text -and $title.IndexOf($script:threadFilter.Text,[StringComparison]::OrdinalIgnoreCase) -lt 0){continue}
+                $index=$aiRecent.Items.Add([pscustomobject]@{Title=$title;Path=$file.FullName;Turns=$entry.turns})
+                if($file.FullName -eq $script:threadPath){$aiRecent.SelectedIndex=$index}
+            } catch {$script:threadTips.SetToolTip($aiRecent,'Có cuộc trò chuyện không đọc được. Tệp gốc vẫn được giữ.')}
+        }
+    } finally {$aiRecent.EndUpdate()}
+}
+function Reset-JebThread {
+    $script:threadPath=$null
+    $script:turns=@()
+    $aiRecent.ClearSelected()
+    $script:AiHistory.Clear()
+    $aiChatBox.Clear()
+    $aiInput.Clear()
+}
+function Save-JebTurn($question,$answer,$source){
+    $script:turns+=@{question=$question;answer=$answer;source=$source}
+    try{
+        $folder=Get-JebThreadFolder
+        [void][IO.Directory]::CreateDirectory($folder)
+        if(!$script:threadPath){$script:threadPath=Join-Path $folder (([guid]::NewGuid().ToString('N'))+'.chat')}
+        $json=ConvertTo-Json -InputObject @{turns=$script:turns} -Depth 6 -Compress
+        $cipher=ConvertFrom-SecureString (ConvertTo-SecureString $json -AsPlainText -Force)
+        $tmp=$script:threadPath+'.tmp'
+        [IO.File]::WriteAllText($tmp,$cipher)
+        if([IO.File]::Exists($script:threadPath)){[IO.File]::Replace($tmp,$script:threadPath,($script:threadPath+'.bak'));[IO.File]::Delete($script:threadPath+'.bak')}
+        else{[IO.File]::Move($tmp,$script:threadPath)}
+        Update-JebThreads
+    }catch{Show-Msg 'Không lưu được cuộc trò chuyện trên máy.' 'Jebtool' 'Warning'}
+}
+function Open-JebThread {
+    $item=$aiRecent.SelectedItem
+    if(!$item -or $script:jebTasks.ContainsKey('AI')){return}
+    Reset-JebThread
+    $script:threadPath=$item.Path
+    $script:turns=@($item.Turns)
+    $aiRecent.SelectedItem=$item
+    Show-JebAiPanel 'chat'
+    foreach($turn in $script:turns){
+        Add-JebChatBubble 'Bạn' $turn.question
+        Add-JebChatBubble 'Jebtool AI' ($turn.answer+$turn.source)
+        [void]$script:AiHistory.Add(@{role='user';content=$turn.question})
+        [void]$script:AiHistory.Add(@{role='assistant';content=$turn.answer})
+        if($script:AiHistory.Count -gt 24){$script:AiHistory.RemoveRange(0,2)}
+    }
+}
+function Remove-JebThread {
+    if($script:threadPath){[IO.File]::Delete($script:threadPath)}
+    Reset-JebThread
+    Update-JebThreads
+}
+if(!$script:chatRoot){$script:chatRoot=Join-Path $env:LOCALAPPDATA 'Jebtool\Chats'}
+$script:threadTips=[Windows.Forms.ToolTip]::new()
+$script:threadFilter=[Windows.Forms.TextBox]::new()
+$threadFilter.Font=$fontMain
+$threadFilter.AccessibleName='Tìm cuộc trò chuyện'
+$pnlAiLeft.Controls.Add($threadFilter)
+$threadFilter.Add_TextChanged({Update-JebThreads})
+$aiRecent.DisplayMember='Title'
+$aiRecent.BorderStyle='None'
+$aiRecent.IntegralHeight=$false
+$aiRecent.Add_Click({Open-JebThread})
+$aiRecent.Add_KeyDown({param($sender,$event) if($event.KeyCode -eq 'Enter'){Open-JebThread}})
+$btnAiNew.Add_Click({Reset-JebThread})
+$script:turns=@()
+Update-JebThreads
+$script:folded=$false
+$pnlAiLeft.Name='JebChatRail'
+$pnlAiLeft.BorderStyle=$pnlAiChat.BorderStyle='None'
+foreach($label in $pnlAiLeft.Controls){
+    if($label -is [Windows.Forms.Label]){$label.Visible=$false}
+}
+$script:foldButton=Add-Button $pnlAiLeft '' 6 4 38 32
+$script:searchButton=Add-Button $pnlAiLeft '' 6 160 38 32
+$script:navButtons=@($foldButton,$btnAiNew,$btnAiMcp,$searchButton,$btnAiSettings)
+if($env:JEBTOOL_TOOLS_SIGNAL){$script:navButtons+=$btnTools}
+$names=@('JEBTOOL AI','Trò chuyện mới','MCP','Tất cả','Cài đặt AI','Ảnh / Kết nối')
+$script:glyphs=@(0xE700,0xE70F,0xE774,0xE721,0xE713,0xE722)
+$script:iconFont=[Drawing.Font]::new('Segoe MDL2 Assets',13)
+$script:gearAngle=0
+foreach($b in $navButtons){
+    $n=$navButtons.IndexOf($b)
+    $b.Name="JebNav$n"
+    $b.AccessibleName=$names[$n]
+    $threadTips.SetToolTip($b,$names[$n])
+    $b.FlatStyle='Flat'
+    $b.FlatAppearance.BorderSize=0
+    $b.TextAlign='MiddleLeft'
+    $b.Font=$fontMain
+    $b.Add_Paint({
+        param($sender,$ev)
+        $g=$ev.Graphics
+        $save=$g.Save()
+        $g.TranslateTransform(19,($sender.Height/2))
+        if($sender -eq $btnAiSettings){$g.RotateTransform($script:gearAngle)}
+        $brush=[Drawing.SolidBrush]::new($sender.ForeColor)
+        try{$g.DrawString([string][char]$script:glyphs[$script:navButtons.IndexOf($sender)],$script:iconFont,$brush,-11,-10)}
+        finally{$brush.Dispose();$g.Restore($save)}
+    })
+}
+$script:gearTimer=[Windows.Forms.Timer]::new()
+$gearTimer.Interval=30
+$gearTimer.Add_Tick({
+    $script:gearAngle+=9
+    if($script:gearAngle -ge 180){$gearTimer.Stop();$script:gearAngle=0}
+    $btnAiSettings.Invalidate()
+})
+$btnAiSettings.Add_MouseEnter({$gearTimer.Start()})
+$btnAiSettings.Add_Click({$gearTimer.Start()})
+$pnlAiLeft.Add_Disposed({$gearTimer.Dispose();$iconFont.Dispose();$threadTips.Dispose()})
+function Resize-JebRail {
+    $height=[Math]::Max(422,$tabAi.ClientSize.Height-36)
+    $width=if($script:folded){50}else{176}
+    $pnlAiLeft.SetBounds(18,18,$width,$height)
+    $left=$width+28
+    foreach($panel in $pnlAiChat,$pnlAiSettings,$pnlMcp){
+        $panel.SetBounds($left,18,[Math]::Max(408,($tabAi.ClientSize.Width-$left-18)),$height)
+    }
+    $ys=@(0,40,80,120,($height-38),($height-78))
+    foreach($b in $script:navButtons){
+        $b.SetBounds(6,$ys[$script:navButtons.IndexOf($b)],($width-12),36)
+        $b.Padding=[Windows.Forms.Padding]::new(37,0,0,0)
+        $b.Text=if($script:folded){''}else{$b.AccessibleName}
+    }
+    $threadTips.SetToolTip($foldButton,$(if($script:folded){'Mở thanh bên'}else{'Thu gọn thanh bên'}))
+    $threadFilter.Visible=$aiRecent.Visible=!$script:folded
+    $aiRecent.BackColor=$threadFilter.BackColor=$pnlAiLeft.BackColor
+    $aiRecent.ForeColor=$threadFilter.ForeColor=$pnlAiLeft.ForeColor
+    $threadFilter.SetBounds(10,158,154,26)
+    $aiRecent.SetBounds(10,190,154,($height-272))
+}
+$foldButton.Add_Click({$script:folded=!$script:folded;Resize-JebChat})
+$searchButton.Add_Click({$script:folded=$false;Resize-JebChat;[void]$threadFilter.Focus()})
+Resize-JebChat

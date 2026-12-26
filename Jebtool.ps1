@@ -3180,6 +3180,11 @@ namespace JebtoolTheme {
 
         internal void PaintParticlesOverlay(Graphics g, Control ctrl, bool lightBg) {
             if (!IsStyled || !_showAnimation || _particles == null || ctrl == null) return;
+            if (!(ctrl is Panel || ctrl is Form || ctrl is TabPage || ctrl is GroupBox)) return;
+            using (var oldClip = g.Clip) {
+            try {
+                foreach (Control child in ctrl.Controls)
+                    if (child.Visible) g.ExcludeClip(Rectangle.Inflate(child.Bounds, 4, 4));
             EnsureParticlesInitialized();
 
             int effAnim = GetEffectiveAnimEffect();
@@ -3210,6 +3215,8 @@ namespace JebtoolTheme {
                 }
             } finally {
                 if (interpChanged) g.InterpolationMode = oldInterp;
+            }
+            } finally { g.Clip = oldClip; }
             }
         }
 
@@ -3718,7 +3725,7 @@ namespace JebtoolTheme {
         private void HookRecursive(Control parent) {
             foreach (Control c in parent.Controls) {
                 if (c == null) continue;
-                if (c.GetType().Namespace == "JebChat") continue;
+                if (c.GetType().Namespace == "JebChat" || c.Name == "JebChatRail") continue;
                 if (object.ReferenceEquals(c, _modeBadge)) continue;
                 bool isExcluded = IsExcludedOrDescendant(c);
                 EnableDoubleBuffering(c);
@@ -7918,7 +7925,7 @@ namespace JebtoolTheme {
                     g.DrawPath(borderPen, fp);
                 }
             }
-            if (ornamentMode > 0) {
+            if (ornamentMode > 0 && pill.Width >= 160 && pill.Height >= 46) {
                 DrawButtonOrnaments(g, pill, rad, borderStyle, phase, hoverVisual, pressClamp, enabled, ornamentMode, lightMode, ornamentSeason);
             }
         }
@@ -8072,8 +8079,8 @@ namespace JebtoolTheme {
                         }
                     }
                 }
-                if (_showOrnaments) {
-                    if (cardRect.Width >= 140f) {
+                if (_showOrnaments && c.Controls.Count == 0) {
+                    if (cardRect.Width >= 140f && c.Controls.Count == 0) {
                         DrawSeasonBranchCorner(e.Graphics, _ornamentSeason, cardRect.Right - 6f, cardRect.Y + 6f, 1.05f, false, false, phase, 240, false, lightMode);
                     }
                     DrawSeasonBranchCorner(e.Graphics, _ornamentSeason, cardRect.X + 6f, cardRect.Y + 6f, 0.72f, true, false, phase + 0.8f, 225, true, lightMode);
@@ -8113,7 +8120,7 @@ namespace JebtoolTheme {
                         e.Graphics.DrawPath(border, path);
                     }
                 }
-                if (_showOrnaments) {
+                if (_showOrnaments && c.Controls.Count == 0) {
                     if (cardRect.Width >= 120f) {
                         DrawSeasonBranchCorner(e.Graphics, _ornamentSeason, cardRect.Right - 4f, cardRect.Y + 5f, 0.66f, false, false, phase, 225, true, lightMode);
                     }
@@ -8274,7 +8281,7 @@ namespace JebtoolTheme {
                 e.Graphics.Restore(gsNotch);
             }
 
-            if (_showOrnaments) {
+            if (_showOrnaments && gb.Controls.Count == 0) {
                 if (boxRect.Width >= 140f) {
                     DrawSeasonBranchCorner(e.Graphics, _ornamentSeason, boxRect.Right - 6f, boxRect.Y + 6f, 0.86f, false, false, phase + 0.4f, 235, (boxRect.Width < 210f), lightMode);
                 }
@@ -11860,7 +11867,7 @@ function Add-Button {
 Update-JebtoolLoading $script:JebLoadingForm 62 'Đang khởi tạo giao diện Jebtool & bộ máy Theme...' 10
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text            = "Jebtool v1.1.9 — Quản trị Active Directory & Windows Server"
+$form.Text            = "Jebtool v1.1.10 — Quản trị Active Directory & Windows Server"
 $form.ClientSize      = New-Object System.Drawing.Size(1102, 658)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.MinimumSize     = New-Object System.Drawing.Size([Math]::Min(1118, $wa.Width), [Math]::Min(690, $wa.Height))
@@ -11904,7 +11911,7 @@ $picHdrLogo.Image     = Get-JebtoolImageFromB64 $script:JebBadgeB64
 $pnlHeader.Controls.Add($picHdrLogo)
 
 $lblHdrTitle = New-Object System.Windows.Forms.Label
-$lblHdrTitle.Text        = "JEBTOOL v1.1.9  —  Quản trị Active Directory & Windows Server"
+$lblHdrTitle.Text        = "JEBTOOL v1.1.10  —  Quản trị Active Directory & Windows Server"
 $lblHdrTitle.UseMnemonic = $false
 $lblHdrTitle.Font        = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
 $lblHdrTitle.ForeColor   = [System.Drawing.Color]::FromArgb(15, 23, 42)
@@ -18419,6 +18426,7 @@ function Update-ModernButtonsTheme {
 
 function Set-ModernButtons {
     param($Container)
+    if($Container.Name -eq 'JebChatRail'){return}
     foreach ($c in $Container.Controls) {
         if ($c -is [System.Windows.Forms.Button]) {
             if ($c.Tag -eq 'NavItem' -or $c.Tag -eq 'ThemeQuick') { continue }
@@ -20671,7 +20679,7 @@ $btnAiBack.Add_Click({ Show-JebAiPanel "chat" })
 $btnMcpBack.Add_Click({ Show-JebAiPanel "chat" })
 $btnAiClear.Add_Click({
     $script:AiHistory.Clear()
-    $script:aiRecent.Items.Clear()
+    Remove-JebThread
     $script:aiChatBox.Clear()
 })
 $btnAiSave.Add_Click({ Invoke-JebRead "Lưu cài đặt AI" { Save-JebAiSettings; Show-JebAiPanel "chat" } })
