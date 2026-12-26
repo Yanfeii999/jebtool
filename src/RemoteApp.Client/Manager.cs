@@ -15,7 +15,7 @@ internal static class Manager
     private static readonly object Sync=new();
 
     // The same audited Rust build handles both the original UI and hardware queries.
-    internal static Process Start(bool metrics)
+    internal static Process Start(bool metrics,string? signal=null)
     {
         lock(Sync){
             using var stream=typeof(Manager).Assembly.GetManifestResourceStream(Name)??throw new FileNotFoundException();
@@ -39,6 +39,7 @@ internal static class Manager
             var info=new ProcessStartInfo(file){
                 UseShellExecute=false,WorkingDirectory=dir,RedirectStandardInput=metrics,RedirectStandardOutput=metrics
             };
+            if(signal!=null)info.Environment["JEBTOOL_TOOLS_SIGNAL"]=signal;
             if(metrics)info.ArgumentList.Add("--mcp-server");
             return Process.Start(info)??throw new IOException();
         }
@@ -97,10 +98,10 @@ internal sealed partial class Shell
         Border Metric(string title,string metric,string glyph)=>Card(Stack(Glyph(glyph,22),
             Space(Text(title,13,"Muted",true),12,0,4),Text(metric,23,"Ink",true)));
         var open=Btn(managerRunning?T("Cửa sổ đang mở","Already open"):T("Mở quản trị máy chủ","Open server manager"),OpenManager,true);
-        open.IsEnabled=Manager.Available&&!managerRunning;
+        open.Visibility=Visibility.Collapsed;
         open.VerticalAlignment=VerticalAlignment.Center;
         var admin=Card(Columns(Space(Stack(Text("Windows Server",20,"Ink",true),
-            Space(Text(T("Quản lý Active Directory, DNS, DHCP, GPO, IIS, giám sát và sao lưu.","Manage Active Directory, DNS, DHCP, GPO, IIS, monitoring and backups."),14,"Muted"),8)),right:18),open,null,195));
+            Space(Text(T("Quản lý Active Directory, DNS, DHCP, GPO, IIS, giám sát và sao lưu.","Manage Active Directory, DNS, DHCP, GPO, IIS, monitoring and backups."),14,"Muted"),8)),right:18),open,null,0));
         Border Shortcut(string title,string details,string label,string key)=>Card(Stack(Text(title,17,"Ink",true),
             Space(Text(details,13,"Muted"),8,0,15),Btn(label,()=>Go(key))));
         return Scroll(Stack(title,Space(Text(Environment.MachineName+"    •    "+

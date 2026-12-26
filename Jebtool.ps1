@@ -11849,7 +11849,7 @@ function Add-Button {
 Update-JebtoolLoading $script:JebLoadingForm 62 'Đang khởi tạo giao diện Jebtool & bộ máy Theme...' 10
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text            = "Jebtool v1.1.1 — Quản trị Active Directory & Windows Server"
+$form.Text            = "Jebtool v1.1.2 — Quản trị Active Directory & Windows Server"
 $form.ClientSize      = New-Object System.Drawing.Size(1102, 658)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.MinimumSize     = New-Object System.Drawing.Size([Math]::Min(1118, $wa.Width), [Math]::Min(690, $wa.Height))
@@ -11893,7 +11893,7 @@ $picHdrLogo.Image     = Get-JebtoolImageFromB64 $script:JebBadgeB64
 $pnlHeader.Controls.Add($picHdrLogo)
 
 $lblHdrTitle = New-Object System.Windows.Forms.Label
-$lblHdrTitle.Text        = "JEBTOOL v1.1.1  —  Quản trị Active Directory & Windows Server"
+$lblHdrTitle.Text        = "JEBTOOL v1.1.2  —  Quản trị Active Directory & Windows Server"
 $lblHdrTitle.UseMnemonic = $false
 $lblHdrTitle.Font        = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
 $lblHdrTitle.ForeColor   = [System.Drawing.Color]::FromArgb(15, 23, 42)
@@ -20343,6 +20343,16 @@ $script:aiRecent.Size = New-Object System.Drawing.Size(152, 190)
 $script:aiRecent.Font = $fontMain
 $script:aiRecent.ItemHeight = 20
 $pnlAiLeft.Controls.Add($script:aiRecent)
+if ($env:JEBTOOL_TOOLS_SIGNAL) {
+    $script:aiRecent.Height=146
+    $btnTools=Add-Button $pnlAiLeft "AI ảnh / Kết nối" 12 360 152 36
+    $btnTools.Add_Click({
+        try {
+            $eventHandle=[Threading.EventWaitHandle]::OpenExisting($env:JEBTOOL_TOOLS_SIGNAL)
+            try {[void]$eventHandle.Set()} finally {$eventHandle.Dispose()}
+        } catch {Show-Msg 'Không mở được tiện ích Jebtool.' 'Jebtool' 'Warning'}
+    })
+}
 [void](Add-JebHint $pnlAiLeft "API key lưu mã hóa trên máy này (DPAPI), không ghi vào nhật ký." 12 402 152 42)
 
 $pnlAiChat = New-Object System.Windows.Forms.Panel

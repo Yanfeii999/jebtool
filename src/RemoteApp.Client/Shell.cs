@@ -22,7 +22,7 @@ internal sealed partial class Shell : Window
     private readonly Preferences prefs=Store.Get<Preferences>("prefs.bin");
     private readonly List<Chat> history=Store.Get<List<Chat>>("chats.bin");
     private readonly Grid content=new();
-    private string page=Manager.Available?"server":"desk",address="",draft="",noteVi="",noteEn="";
+    private string page=Manager.Available?"ai":"desk",address="",draft="",noteVi="",noteEn="";
     private bool viewerOpen,busy,logAccess,autoFix;
     private Chat current=new();
     private CancellationTokenSource? sending;
@@ -127,7 +127,7 @@ internal sealed partial class Shell : Window
         Tab("desk","\uE7F8",T("Kết nối","Connect"));
         Tab("ai","\uE8BD",T("Trợ lý AI","AI assistant"));
         Tab("log","\uE81C",T("Nhật ký","Activity"));
-        var info=Stack(Text(Environment.MachineName,13,"Ink",true),Space(Text("Windows • "+Environment.OSVersion.Version.Build,12,"Muted"),5),Space(Text("Jebtool 1.1.1",12,"Muted"),5));
+        var info=Stack(Text(Environment.MachineName,13,"Ink",true),Space(Text("Windows • "+Environment.OSVersion.Version.Build,12,"Muted"),5),Space(Text("Jebtool 1.1.2",12,"Muted"),5));
         var side=new Border{Background=B("Paper"),BorderBrush=B("Edge"),BorderThickness=new(0,0,1,0),Padding=new(14,18,14,23),Child=Rows(nav,new Border(),Space(info,left:12))};
         UIElement body=page switch {"server"=>ServerPage(),"desk"=>Home(),"ai"=>Assistant(),"api"=>ApiSettings(),"mcp"=>McpPage(),"log"=>Activity(),_=>Settings()};
         var status=Text(T(noteVi,noteEn),13,"Accent",true);

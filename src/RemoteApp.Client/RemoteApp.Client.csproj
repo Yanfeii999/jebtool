@@ -9,7 +9,7 @@
     <AssemblyName>Jebtool</AssemblyName>
     <RootNamespace>RemoteApp</RootNamespace>
     <Product>Jebtool</Product>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <ApplicationIcon>../../Jebtool.ico</ApplicationIcon>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PublishSingleFile>true</PublishSingleFile>

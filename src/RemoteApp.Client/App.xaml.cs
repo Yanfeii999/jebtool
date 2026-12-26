@@ -6,7 +6,7 @@ namespace RemoteApp;
 public partial class App: Application
 {
     private Mutex? instance;
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         if(e.Args is ["--mcp-server"])
@@ -17,7 +17,7 @@ public partial class App: Application
             return;
         }
         try{
-            instance=new Mutex(false,@"Local\Jebtool.Remote.Window",out var first);
+            instance=new Mutex(false,@"Local\Jebtool.ServerManager.Window",out var first);
             if(!first){
                 MessageBox.Show("Jebtool đang mở. / Jebtool is already open.","Jebtool");
                 Shutdown();return;
@@ -28,6 +28,29 @@ public partial class App: Application
                     MessageBox.Show("Không thể đọc hoặc lưu dữ liệu cục bộ. / Local data could not be read or saved.","Jebtool");
                 }
             };
+            if(Manager.Available){
+                ShutdownMode=ShutdownMode.OnExplicitShutdown;
+                string signal=@"Local\Jebtool.Tools."+Guid.NewGuid().ToString("N");
+                using var request=new EventWaitHandle(false,EventResetMode.AutoReset,signal);
+                using var manager=Manager.Start(false,signal);
+                Shell? tools=null;
+                var poll=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(250)};
+                poll.Tick+=(_,_)=>{
+                    if(!request.WaitOne(0))return;
+                    if(tools==null){
+                        tools=new Shell();
+                        tools.Closed+=(_,_)=>tools=null;
+                        tools.Show();
+                    }
+                    tools.WindowState=WindowState.Normal;
+                    tools.Activate();
+                };
+                poll.Start();
+                try{await manager.WaitForExitAsync();}
+                finally{poll.Stop();}
+                Shutdown(manager.ExitCode);
+                return;
+            }
             MainWindow=new Shell();
             MainWindow.Show();
         }catch(Exception ex){

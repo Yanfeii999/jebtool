@@ -33,52 +33,20 @@ try{
     if(!$proc.HasExited){$proc.Kill()}
     $proc.Dispose()
 }
-if($Window){
+if($Window -or $Manager){
+    $old=@(Get-Process -Name powershell -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
     $app=Start-Process -FilePath $exePath -PassThru
     try{
-        [void]$app.WaitForInputIdle(20000)
-        for($i=0;$i -lt 50;$i++){
+        for($i=0;$i -lt 80;$i++){
             $app.Refresh()
-            if($app.MainWindowTitle -eq 'Jebtool' -and $app.Responding){break}
-            Start-Sleep -Milliseconds 200
+            if($app.HasExited -or $app.MainWindowTitle -eq 'Jebtool'){throw 'Expected direct manager startup'}
+            $gate=Get-Process -Name powershell -ErrorAction SilentlyContinue | Where-Object {$_.Id -notin $old -and $_.MainWindowTitle -eq 'Jebtool — Xác thực Key bản quyền'} | Select-Object -First 1
+            if($gate){break}
+            Start-Sleep -Milliseconds 300
         }
-        if($app.MainWindowTitle -ne 'Jebtool' -or !$app.Responding){throw 'Window failed to start'}
-        Write-Host 'PASS WPF window responding'
-        if($Manager){
-            Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-            $root=[System.Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
-            $scope=[System.Windows.Automation.TreeScope]::Descendants
-            $condition=[System.Windows.Automation.Condition]::TrueCondition
-            $ready=$false
-            for($i=0;$i -lt 35;$i++){
-                $elements=$root.FindAll($scope,$condition)
-                $open=$null
-                foreach($element in $elements){
-                    $name=$element.Current.Name
-                    if($element.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and ($name -eq 'Mở quản trị máy chủ' -or $name -eq 'Open server manager')){$open=$element}
-                    if($name -match '\d[.,]\d / \d+[.,]\d GB'){$ready=$true}
-                }
-                if($ready -and $open){break}
-                Start-Sleep -Milliseconds 300
-            }
-            if(!$ready -or !$open){throw 'Dashboard did not render measured RAM or server button'}
-            Write-Host 'PASS real memory value rendered on home page'
-            $old=@(Get-Process -Name powershell -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
-            $open.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-            $gate=$null
-            for($i=0;$i -lt 60;$i++){
-                $gate=Get-Process -Name powershell -ErrorAction SilentlyContinue | Where-Object {$_.Id -notin $old -and $_.MainWindowTitle -eq 'Jebtool — Xác thực Key bản quyền'} | Select-Object -First 1
-                if($gate){break}
-                Start-Sleep -Milliseconds 300
-            }
-            if(!$gate){throw 'License window not found'}
-            Write-Host 'PASS server management opened the license window'
-            [void]$gate.CloseMainWindow()
-        }
-        [void]$app.CloseMainWindow()
-        if(!$app.WaitForExit(8000) -or $app.ExitCode -ne 0){throw 'Window did not close cleanly'}
-    }finally{
-        if(!$app.HasExited){[void]$app.CloseMainWindow()}
-        $app.Dispose()
-    }
+        if(!$gate){throw 'Original license window not found'}
+        Write-Host 'PASS direct manager startup without WPF launcher'
+        [void]$gate.CloseMainWindow()
+        if(!$app.WaitForExit(8000) -or $app.ExitCode -ne 0){throw 'Unexpected exit'}
+    }finally{$app.Dispose()}
 }

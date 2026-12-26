@@ -1,6 +1,6 @@
-# Jebtool 1.1.1 cho Windows x64
+# Jebtool 1.1.2 cho Windows x64
 
-[Tải Jebtool-v1.1.1.exe](Jebtool-Release/Jebtool-v1.1.1.exe) và bấm đúp để mở. Đây là một file phát hành có sẵn .NET 8 Desktop, giao diện WPF và công cụ quản trị Rust. Bản này chưa ký Authenticode. [Đối chiếu SHA-256](Jebtool-Release/Jebtool-v1.1.1.exe.sha256) nếu cần.
+[Tải Jebtool-v1.1.2.exe](Jebtool-Release/Jebtool-v1.1.2.exe) và bấm đúp để mở. Đây là một file phát hành có sẵn .NET 8 Desktop, giao diện WPF và công cụ quản trị Rust. Bản này chưa ký Authenticode. [Đối chiếu SHA-256](Jebtool-Release/Jebtool-v1.1.2.exe.sha256) nếu cần.
 
 ## Nếu Chrome báo “Chưa xác minh”
 
@@ -11,7 +11,7 @@ Mã SHA-256 dùng để đối chiếu nội dung tệp với bản phát hành.
 
 ## Sử dụng
 
-- **Trang chủ** hiển thị CPU, RAM và thời gian hoạt động. Bấm **Làm mới** để lấy mẫu mới. **Mở quản trị máy chủ** chạy phần WinForms với khóa bản quyền như bản trước. Các chức năng này dùng Windows PowerShell 5.1 theo chính sách máy. Ứng dụng tự quản lý thành phần chạy cục bộ dưới `%LOCALAPPDATA%\Jebtool`.
+- **Trang chủ** hiển thị CPU, RAM và thời gian hoạt động. Bấm **Làm mới** để lấy mẫu mới. Bấm đúp EXE mở trực tiếp phần quản trị WinForms với khóa bản quyền như bản trước. Trong tab AI & MCP, chọn **AI ảnh / Kết nối** để mở tiện ích bổ sung. Các chức năng này dùng Windows PowerShell 5.1 theo chính sách máy. Ứng dụng tự quản lý thành phần chạy cục bộ dưới `%LOCALAPPDATA%\Jebtool`.
 - **Kết nối** nhận IP hoặc tên máy và cổng. Đăng nhập qua hộp thoại Windows trên máy đích cho phép RDP. Windows Home dùng làm máy xem. Dùng **Mở lời mời** nếu muốn chia sẻ phiên có người xác nhận và hai máy có Windows Remote Assistance. Chưa có relay theo ID hay dịch vụ điều khiển ngầm.
 - **Trợ lý AI** → **Cài đặt AI** để lưu khóa OpenAI, Gemini hoặc Claude. Dán ảnh bằng Ctrl+V hoặc chọn PNG/JPEG. Windows OCR chuyển ảnh thành chữ trên máy. Đọc lại, xóa thông tin riêng và bấm **Gửi**. Chỉ văn bản được gửi tới model. Khi thiếu OCR hoặc gói ngôn ngữ Windows, nhập nội dung lỗi bằng tay. Mô hình YOLO không được kèm trong bản này.
 - AI lọc câu hỏi theo Windows Server, quản trị mạng, CCNA và MCSA. Bộ lọc từ khóa có thể phân loại nhầm. Ứng dụng chỉ tra các trang Microsoft Learn và RFC đã chọn trong `modules/topics.json`. Mỗi cuộc trò chuyện có một nhà cung cấp. Khóa và lịch sử lưu theo tài khoản Windows bằng DPAPI. Ứng dụng gửi tối đa 20 lượt gần nhất khi hỏi.
