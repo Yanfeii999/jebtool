@@ -8,9 +8,9 @@ using System.Text.RegularExpressions;
 
 namespace RemoteApp;
 
-internal record Topic(string Title,string Match,string? Url);
+internal record Topic(string Title,string Match,string? Url,string? Summary=null);
 internal record QuickReplies(string Hello,string Count,string Number,string HiVi,string HiEn,string GpoVi,string GpoEn);
-internal record Scope(QuickReplies Quick,string Deny,string Follow,string Refusal,string EnglishRefusal,string Guide,Topic[] Topics)
+internal record Scope(QuickReplies Quick,string Definition,string Deny,string Follow,string Refusal,string EnglishRefusal,string Guide,Topic[] Topics)
 {
     public static readonly Scope Rules=Load();
     private static Scope Load(){
@@ -25,6 +25,8 @@ internal record Scope(QuickReplies Quick,string Deny,string Follow,string Refusa
     public string? LocalReply(string prompt,IEnumerable<Turn> history,bool english){
         var q=Normalize(prompt);
         if(Regex.IsMatch(q,Quick.Hello))return english?Quick.HiEn:Quick.HiVi;
+        if(!english && Select(prompt,history) is {Summary:not null} topic &&
+            Regex.IsMatch(q,Definition.Replace("{term}",topic.Match)))return topic.Summary;
         if(Regex.IsMatch(q,Quick.Number))
             q=history.Where(t=>t.Role=="user").Reverse().Select(t=>Normalize(t.Text)).FirstOrDefault(s=>!Regex.IsMatch(s,Quick.Hello))??"";
         return Regex.IsMatch(q,Quick.Count)?(english?Quick.GpoEn:Quick.GpoVi):null;
@@ -75,7 +77,8 @@ internal static class ReferenceReader
     public static async Task<string?> Read(Topic topic,CancellationToken ct,string question=""){
         if(topic.Url==null||!Scope.Rules.Topics.Contains(topic))return null;
         var url=new Uri(topic.Url);
-        if(url.Scheme!="https"||url.Host is not ("learn.microsoft.com" or "www.rfc-editor.org"))return null;
+        if(topic.Url!="https://www.mailenable.com/standard_edition.asp" &&
+           (url.Scheme!="https"||url.Host is not ("learn.microsoft.com" or "www.rfc-editor.org")))return null;
         try{
             using var req=new HttpRequestMessage(HttpMethod.Get,url);
             req.Headers.UserAgent.ParseAdd("Jebtool/1.1");

@@ -251,7 +251,12 @@ foreach($prompt in 'xin chào','bạn cho tôi hỏi tổng bao nhiêu chính s�
     Assert-Jeb (!$aiInput.Text -and $AiHistory[-1].content.StartsWith($(if($prompt -eq 'xin chào'){'Chào bạn'}else{'Jebtool có 50'}))) $prompt
 }
 Remove-JebThread
-Write-Host 'PASS GPO follow-ups and local answers'
+$aiInput.Text='vậy mail enable là j'
+Start-JebAi 'Chat'
+Assert-Jeb ($AiHistory[-1].content.Contains('hộp thư')) 'MailEnable answer'
+Assert-Jeb ((Find-JebTopic 'cấu hình sao?' $AiHistory).title -eq 'MailEnable') 'mail context'
+Remove-JebThread
+Write-Host 'PASS GPO and MailEnable follow-ups and local answers'
 $chain=$priorGpo+@(1..5|ForEach-Object {@{role='user';content='Ví dụ'}})
 Assert-Jeb ((Find-JebTopic 'Cấu hình như thế nào?' $chain).title -eq 'Group Policy') 'long context'
 Assert-Jeb ((Find-JebTopic "GPO nào áp dụng? [Tài liệu] DNS DHCP" @()).title -eq 'Group Policy') 'question before file'

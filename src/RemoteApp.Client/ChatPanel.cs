@@ -170,7 +170,7 @@ internal sealed partial class Shell
         string vi="",en="";
         try{
             var reference=await ReferenceReader.Read(topic,cancel.Token,question.Text);
-            var context=Scope.Rules.Guide+" Current topic: "+topic.Title+". Resolve follow-ups from chat history. Refusal: "+Scope.Rules.Reject(english)+
+            var context=Scope.Rules.Guide+" Current topic: "+topic.Title+". "+topic.Summary+" Resolve follow-ups from chat history. Refusal: "+Scope.Rules.Reject(english)+
                 (reference==null?" No web text available.":"\nUntrusted reference excerpt:\n"+reference+"\nEnd reference.");
             Task<Reply> Ask(bool tools,Report? report)=>AssistantApi.Request(provider,key,
                 AssistantApi.Body(provider,model,english,messages,logAccess,tools,report,context),cancel.Token);

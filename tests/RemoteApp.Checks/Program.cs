@@ -18,6 +18,12 @@ static class Checks
     [STAThread]
     static void Main(string[] args){
         var scope=Scope.Rules;
+        foreach(var prompt in new[]{"vậy mail enable là j","MailEnable là gì?","mail-enable dung de lam gi"}){
+            Check(scope.LocalReply(prompt,[new("user","DNS là gì")],false)?.Contains("hộp thư")==true,prompt);
+        }
+        Check(scope.Select("cài sao?",[new("user","vậy mail enable là j")])?.Title=="MailEnable","mail followup");
+        Check(scope.LocalReply("Cài MailEnable trên Windows Server",[],false)==null,"no canned setup");
+        Check(scope.Select("viết thơ mail enable",[])==null,"mixed request");
         Check(scope.LocalReply("xin chào",[],false)?.StartsWith("Chào bạn")==true,"greet");
         Check(scope.LocalReply("hỏi con số cụ thể",[new("user","bạn cho tôi hỏi tổng bao nhiêu chính sách gpo")],false)?.Contains("50 mẫu")==true,"specific number");
         Check(scope.LocalReply("hỏi con số cụ thể",[new("user","số GPO trong domain")],false)==null,"no invented domain count");
@@ -41,7 +47,7 @@ static class Checks
         Check(scope.Select("GPO [Tài liệu] DNS DHCP",[])?.Title=="Group Policy","attachment priority");
         Check(scope.Select("Hướng dẫn từng bước",[new("user","Chặn USB")])?.Title=="Group Policy","policy followup");
         Check(scope.Select("tao user hang loat",[])?.Title=="Active Directory","AD users");
-        Check(scope.Select("Cài FTP",[])?.Title=="Windows Server","FTP");
+        Check(scope.Select("Cài FTP",[])?.Title=="FTP","FTP");
         Check(scope.Select("giám sát hệ thống",[])?.Title=="Windows Server","monitoring");
         var sample=ReferenceReader.Extract("<main><script>secret</script> DNS <b>query</b>"+new string('1',320)+"</main>","DNS");
         Check(sample!=null&&sample.Contains("query")&&!sample.Contains("secret"),"HTML filtering");
