@@ -9,6 +9,21 @@ public partial class App: Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if(e.Args is ["--read-image",var path])
+        {
+            ShutdownMode=ShutdownMode.OnExplicitShutdown;
+            try{
+                using var file=File.OpenRead(path);
+                if(file.Length>8388608)throw new InvalidDataException();
+                var image=new byte[checked((int)file.Length)];
+                await file.ReadExactlyAsync(image);
+                var text=await ScreenshotReader.Read(image);
+                await using(var output=Console.OpenStandardOutput())
+                    await output.WriteAsync(System.Text.Encoding.UTF8.GetBytes(text));
+                Shutdown(0);
+            }catch{Shutdown(1);}
+            return;
+        }
         if(e.Args is ["--mcp-server"])
         {
             ShutdownMode=ShutdownMode.OnExplicitShutdown;

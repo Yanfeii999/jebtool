@@ -252,7 +252,7 @@ namespace JebChat {
             p.AddArc(Width-d-2,Height-d-2,d,d,0,90);p.AddArc(1,Height-d-2,d,d,90,90);p.CloseFigure();
             bool dark=BackColor.GetBrightness()<.5;
             using(var b=new SolidBrush(Composer?(dark?Color.FromArgb(34,46,63):Color.White):(dark?Color.FromArgb(47,65,86):Color.FromArgb(233,240,248)))) g.FillPath(b,p);
-            if(Composer)using(var pen=new Pen(ContainsFocus?Color.FromArgb(87,152,224):Color.FromArgb(169,188,211),1.4f))g.DrawPath(pen,p);
+            if(Composer)using(var pen=new Pen(Color.FromArgb(ContainsFocus?185:78,ForeColor),1.4f))g.DrawPath(pen,p);
         }
     }
  }
@@ -346,9 +346,25 @@ function Read-JebChatFile([string]$Path){
                 }) -join [Environment]::NewLine
             }finally{$reader.Dispose()}
         }finally{$zip.Dispose()}
-    }elseif($item.Extension -in '.txt','.log','.md','.csv','.json','.xml','.yaml','.yml'){
+    }elseif($item.Extension -in '.jpg','.jpeg','.png','.bmp','.tiff','.tif','.gif','.webp'){
+        if(!$env:JEBTOOL_PUBLIC_EXE){throw 'Mở Jebtool.exe để đọc ảnh.'}
+        $info=[Diagnostics.ProcessStartInfo]::new($env:JEBTOOL_PUBLIC_EXE,('--read-image "'+$item.FullName+'"'))
+        $info.UseShellExecute=$false
+        $info.RedirectStandardOutput=$true
+        $info.StandardOutputEncoding=[Text.Encoding]::UTF8
+        $info.CreateNoWindow=$true
+        $worker=[Diagnostics.Process]::Start($info)
+        try{
+            $result=$worker.StandardOutput.ReadToEndAsync()
+            if(!$worker.WaitForExit(20000)){$worker.Kill();throw 'Đọc ảnh quá thời gian.'}
+            if($worker.ExitCode){throw 'Không thể đọc ảnh. Kiểm tra định dạng và gói OCR của Windows.'}
+            $raw=$result.GetAwaiter().GetResult()
+        }finally{$worker.Dispose()}
+    }else{
+        try{
         $raw=[IO.File]::ReadAllText($item.FullName,[Text.UTF8Encoding]::new($false,$true))
-    }else{throw 'Định dạng tệp chưa được hỗ trợ.'}
+        }catch{throw 'Tệp không phải văn bản UTF-8, DOCX hoặc ảnh được hỗ trợ.'}
+    }
     if(!$raw.Trim() -or $raw.Contains([char]0)){throw 'Không tìm thấy văn bản đọc được.'}
     $raw=$raw -replace '(?im)\b(password|api[_ -]?key|token|secret|authorization|mật khẩu)\s*[:=]\s*.*','$1 = [đã ẩn]'
     return $raw.Trim()
@@ -356,10 +372,10 @@ function Read-JebChatFile([string]$Path){
 
 $btnAiAttach=Add-Button $pnlAiChat '+' 10 382 37 40
 $btnAiAttach.Font=[Drawing.Font]::new('Segoe UI',16)
-$btnAiAttach.AccessibleName='Đọc tài liệu'
+$btnAiAttach.AccessibleName='Thêm ảnh hoặc tệp'
 $btnAiAttach.Add_Click({
     $pick=New-Object Windows.Forms.OpenFileDialog
-    $pick.Filter='Tài liệu và nhật ký|*.docx;*.txt;*.log;*.md;*.csv;*.json;*.xml;*.yaml;*.yml'
+    $pick.Filter='Tất cả tệp|*.*|Ảnh|*.png;*.jpg;*.jpeg;*.bmp;*.tif;*.tiff;*.gif;*.webp|Tài liệu và nhật ký|*.docx;*.txt;*.log;*.md;*.csv;*.json;*.xml;*.yaml;*.yml'
     try{
         if($pick.ShowDialog() -ne 'OK'){return}
         $raw=Read-JebChatFile $pick.FileName
@@ -422,6 +438,7 @@ $script:aiChoices=[Windows.Forms.ContextMenuStrip]::new()
 $aiChoices.Font=$fontMain
 $aiComposer.Add_Disposed({$script:aiChoices.Dispose()})
 function Update-JebPicker {
+    if($script:threadTips){$threadTips.SetToolTip($aiPicker,$aiModelQuick.Text)}
     $script:aiPicker.Text=if($script:aiModelQuick.Text){$script:aiModelQuick.Text+'   ▾'}else{'Chọn model   ▾'}
 }
 function Update-JebChoices {
@@ -440,7 +457,7 @@ function Update-JebChoices {
     }
     $menu.Items.Add('Cài đặt AI…').Add_Click({$btnAiSettings.PerformClick()})
 }
-$aiModelQuick.Add_TextChanged({Update-JebPicker})
+$aiModelQuick.Add_TextChanged({Update-JebPicker;Resize-JebChat})
 Update-JebPicker
 $aiPicker.Add_Click({
     Update-JebChoices
@@ -459,7 +476,8 @@ foreach($c in $script:aiWelcome.Controls){$c.Anchor='Top,Left,Right'}
 function Resize-JebChat {
     if($script:navButtons){Resize-JebRail}
     $w=$pnlAiChat.ClientSize.Width-24
-    $mw=[Math]::Min(232,[int]($w*0.34))
+    $desired=[Windows.Forms.TextRenderer]::MeasureText($aiPicker.Text,$aiPicker.Font).Width+10
+    $mw=[Math]::Min($desired,[int]($w*0.42))
     $iw=$w-$mw-82
     $tall=$script:aiInput.Text.Contains([char]10) -or [Windows.Forms.TextRenderer]::MeasureText($script:aiInput.Text,$script:aiInput.Font).Width -gt $iw
     $h=if($tall){94}else{60}
@@ -477,11 +495,21 @@ function Resize-JebChat {
     $aiComposer.BackColor=$pnlAiChat.BackColor
     $fill=if($dark){[Drawing.Color]::FromArgb(34,46,63)}else{[Drawing.Color]::White}
     $ink=if($dark){[Drawing.Color]::WhiteSmoke}else{[Drawing.Color]::FromArgb(24,40,60)}
+    if($script:chatInk){$ink=$script:chatInk}
+    $aiComposer.ForeColor=$ink
+    if($script:navButtons){
+        $pnlAiLeft.BackColor=$pnlAiChat.BackColor
+        foreach($control in ($navButtons+@($aiRecent,$threadFilter,$pnlAiLeft,$aiChatBox))){
+            $control.ForeColor=$ink
+            $control.BackColor=$pnlAiLeft.BackColor
+        }
+        $pnlAiLeft.Invalidate()
+    }
     foreach($part in $btnAiAttach,$aiPicker,$script:aiModelQuick,$script:aiInput,$script:aiHint){
         $part.BackColor=$fill
         $part.ForeColor=$ink
     }
-    $script:aiHint.ForeColor=if($dark){[Drawing.Color]::LightGray}else{[Drawing.Color]::SlateGray}
+    $script:aiHint.ForeColor=$ink
     $script:aiStream.SetBounds(10,62,$w,($y-68))
     $script:aiWelcome.Height=$y-68
     $aiComposer.Invalidate()
@@ -587,10 +615,19 @@ foreach($label in $pnlAiLeft.Controls){
 $script:foldButton=Add-Button $pnlAiLeft '' 6 4 38 32
 $script:searchButton=Add-Button $pnlAiLeft '' 6 160 38 32
 $script:navButtons=@($foldButton,$btnAiNew,$btnAiMcp,$searchButton,$btnAiSettings)
-if($env:JEBTOOL_TOOLS_SIGNAL){$script:navButtons+=$btnTools}
-$names=@('JEBTOOL AI','Trò chuyện mới','MCP','Tất cả','Cài đặt AI','Ảnh / Kết nối')
-$script:glyphs=@(0xE700,0xE70F,0xE774,0xE721,0xE713,0xE722)
+
+$names=@('JEBTOOL AI','Trò chuyện mới','MCP','Tất cả','Cài đặt AI')
+$script:glyphs=@(0xE700,0xE70F,0xE774,0xE721,0xE713)
 $script:iconFont=[Drawing.Font]::new('Segoe MDL2 Assets',13)
+$pnlAiLeft.Add_Paint({
+    param($sender,$ev)
+    $pen=[Drawing.Pen]::new([Drawing.Color]::FromArgb(82,$sender.ForeColor),1)
+    try{
+        $x=$sender.Width-1
+        $ev.Graphics.DrawLine($pen,$x,1,$x,($sender.Height-2))
+        foreach($y in 38,118,($sender.Height-40)){$ev.Graphics.DrawLine($pen,8,$y,($x-8),$y)}
+    }finally{$pen.Dispose()}
+})
 $script:gearAngle=0
 foreach($b in $navButtons){
     $n=$navButtons.IndexOf($b)
@@ -606,7 +643,12 @@ foreach($b in $navButtons){
         $g=$ev.Graphics
         $save=$g.Save()
         $g.TranslateTransform(19,($sender.Height/2))
-        if($sender -eq $btnAiSettings){$g.RotateTransform($script:gearAngle)}
+        if($script:motion.ContainsKey($sender)){
+            $phase=$script:motion[$sender]
+            $wave=[Math]::Sin($phase*[Math]::PI/12)
+            if($sender -eq $btnAiSettings){$g.RotateTransform(15*$phase)}
+            else{$g.TranslateTransform(0,(-2*$wave));$g.ScaleTransform((1+0.15*$wave),(1+0.15*$wave))}
+        }
         $brush=[Drawing.SolidBrush]::new($sender.ForeColor)
         try{$g.DrawString([string][char]$script:glyphs[$script:navButtons.IndexOf($sender)],$script:iconFont,$brush,-11,-10)}
         finally{$brush.Dispose();$g.Restore($save)}
@@ -614,13 +656,24 @@ foreach($b in $navButtons){
 }
 $script:gearTimer=[Windows.Forms.Timer]::new()
 $gearTimer.Interval=30
+$script:motion=@{}
 $gearTimer.Add_Tick({
-    $script:gearAngle+=9
-    if($script:gearAngle -ge 180){$gearTimer.Stop();$script:gearAngle=0}
-    $btnAiSettings.Invalidate()
+    foreach($key in @($script:motion.Keys)){
+        $step=++$script:motion[$key]
+        if($step -ge 12){$script:motion.Remove($key);$step=0}
+        if($key -eq $btnAiAttach -or $key -eq $aiPicker){
+            $offset=[int](6*[Math]::Sin($step*[Math]::PI/12))
+            $key.Padding=[Windows.Forms.Padding]::new(0,0,0,$offset)
+        }
+        $key.Invalidate()
+    }
+    if(!$script:motion.Count){$gearTimer.Stop()}
 })
-$btnAiSettings.Add_MouseEnter({$gearTimer.Start()})
-$btnAiSettings.Add_Click({$gearTimer.Start()})
+foreach($button in ($navButtons+@($btnAiAttach,$aiPicker))){
+    $button.Cursor='Hand'
+    $button.Add_MouseEnter({param($sender,$ev) $script:motion[$sender]=0;$gearTimer.Start()})
+    $button.Add_MouseDown({param($sender,$ev) $script:motion[$sender]=2;$gearTimer.Start()})
+}
 $pnlAiLeft.Add_Disposed({$gearTimer.Dispose();$iconFont.Dispose();$threadTips.Dispose()})
 function Resize-JebRail {
     $height=[Math]::Max(422,$tabAi.ClientSize.Height-36)
@@ -630,7 +683,7 @@ function Resize-JebRail {
     foreach($panel in $pnlAiChat,$pnlAiSettings,$pnlMcp){
         $panel.SetBounds($left,18,[Math]::Max(408,($tabAi.ClientSize.Width-$left-18)),$height)
     }
-    $ys=@(0,40,80,120,($height-38),($height-78))
+    $ys=@(0,40,80,120,($height-38))
     foreach($b in $script:navButtons){
         $b.SetBounds(6,$ys[$script:navButtons.IndexOf($b)],($width-12),36)
         $b.Padding=[Windows.Forms.Padding]::new(37,0,0,0)
@@ -641,7 +694,7 @@ function Resize-JebRail {
     $aiRecent.BackColor=$threadFilter.BackColor=$pnlAiLeft.BackColor
     $aiRecent.ForeColor=$threadFilter.ForeColor=$pnlAiLeft.ForeColor
     $threadFilter.SetBounds(10,158,154,26)
-    $aiRecent.SetBounds(10,190,154,($height-272))
+    $aiRecent.SetBounds(10,190,154,($height-236))
 }
 $foldButton.Add_Click({$script:folded=!$script:folded;Resize-JebChat})
 $searchButton.Add_Click({$script:folded=$false;Resize-JebChat;[void]$threadFilter.Focus()})

@@ -157,6 +157,20 @@ try{
     $w.Dispose();$z.Dispose()
     Assert-Jeb ((Read-JebChatFile $doc) -eq 'DNS nội bộ') 'Word import'
 }finally{[IO.File]::Delete($doc)}
+if($env:JEBTOOL_LAYOUT_PREVIEW -eq '1' -and (Test-Path "$root\artifacts\checks\composer.png")){
+    $env:JEBTOOL_PUBLIC_EXE=(Resolve-Path "$root\artifacts\Jebtool\Jebtool.exe").Path
+    $ocr=Read-JebChatFile "$root\artifacts\checks\composer.png"
+    Assert-Jeb ($ocr -match 'DHCP|JEBTOOL|Windows') 'OCR from bundled EXE'
+    Write-Host 'PASS OCR via chat attachment'
+}
+foreach($icon in ($navButtons+@($btnAiAttach,$aiPicker))){
+    [Windows.Forms.Control].GetMethod('OnMouseEnter',[Reflection.BindingFlags]'NonPublic,Instance').Invoke($icon,@([EventArgs]::Empty))
+    Assert-Jeb ($motion.ContainsKey($icon)) 'hover trigger'
+}
+for($stepTest=0;$stepTest -lt 14;$stepTest++){
+    [Windows.Forms.Timer].GetMethod('OnTick',[Reflection.BindingFlags]'NonPublic,Instance').Invoke($gearTimer,@([EventArgs]::Empty))
+}
+Assert-Jeb (!$motion.Count -and !$gearTimer.Enabled) 'animation finishes'
 $foldButton.PerformClick()
 Assert-Jeb ($folded -and !$btnAiSettings.Text -and $pnlAiLeft.Width -eq 50) 'collapsed icons'
 $foldButton.PerformClick()
@@ -177,7 +191,7 @@ Remove-JebThread
 Assert-Jeb (!$aiRecent.Items.Count) 'thread deletion'
 $tabAi.Width=910
 Resize-JebChat
-Assert-Jeb ($aiInput.Width -gt 300 -and $aiInput.BorderStyle -eq 'None' -and $btnAiAttach.Width -ge 36 -and $aiPicker.Width -gt 200) 'wide chat composer'
+Assert-Jeb ($aiInput.Width -gt 300 -and $aiInput.BorderStyle -eq 'None' -and $btnAiAttach.Width -ge 36 -and $aiPicker.Width -eq ([Windows.Forms.TextRenderer]::MeasureText($aiPicker.Text,$aiPicker.Font).Width+10)) 'wide chat composer'
 if($env:JEBTOOL_LAYOUT_PREVIEW -eq '1'){
     $aiStream.Logo=[Drawing.Icon]::ExtractAssociatedIcon($JebDesktop)
     Save-JebTurn 'DHCP là gì?' 'DHCP cấp địa chỉ IP.' ''
@@ -217,7 +231,7 @@ Assert-Jeb ($aiInput.Text.Contains([char]10) -and !$aiChatBox.TextLength) 'Shift
 $aiInput.Clear()
 $modelBefore=$aiModelQuick.Text
 $sample.PerformClick()
-Assert-Jeb ($aiInput.Text -eq $sample.Text -and $aiModelQuick.Text -eq $modelBefore -and $aiPicker.Width -ge 130) 'prompt preserves model'
+Assert-Jeb ($aiInput.Text -eq $sample.Text -and $aiModelQuick.Text -eq $modelBefore -and $aiPicker.Width -gt 30) 'prompt preserves model'
 $aiInput.Text='Viết bài thơ về bóng đá DNS'
 $keyMethod.Invoke($aiInput,@([Windows.Forms.KeyEventArgs]::new([Windows.Forms.Keys]::Enter)))
 Assert-Jeb ($aiChatBox.Text.Contains($script:JebPolicy.refusal) -and !$script:jebTasks.ContainsKey('AI')) 'offline topic rejection before key'
