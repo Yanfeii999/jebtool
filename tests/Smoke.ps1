@@ -240,6 +240,12 @@ $btnAiNew.PerformClick()
 Assert-Jeb ($aiWelcome.Visible -and !$aiStream.Visible -and $aiModelQuick.Text -eq $modelBefore) 'new chat restores prompts'
 Assert-Jeb ((Find-JebTopic 'Cấu hình DHCP trên Windows Server' @()).title -eq 'DHCP') 'DHCP scope'
 Assert-Jeb ((Find-JebTopic 'Cách sửa?' @(@{role='user';content='Lỗi DNS'})).title -eq 'DNS') 'follow up'
+$priorGpo=@(@{role='user';content='còn gpo là gì'},@{role='assistant';content='Group Policy'})
+foreach($q in 'còn lệnh cập nhật các chính sách','lenh cap nhat chinh sach?','dùng lệnh nào?','áp dụng lại chính sách','gpupdate /force'){
+    Assert-Jeb ((Find-JebTopic $q $priorGpo).title -eq 'Group Policy') "GPO follow up $q"
+}
+Assert-Jeb (!(Find-JebTopic 'cập nhật chính sách bảo hiểm' $priorGpo)) 'unrelated policies'
+Write-Host 'PASS GPO follow-ups'
 Assert-Jeb (!(Find-JebTopic 'social media trends' @())) 'no false AD match'
 Assert-Jeb ($mcpAgent.Parent -eq $pnlMcp -and !$mcpResult.Parent -and !$jevKey.Parent -and !$mcpServerName.Parent) 'Agent only'
 $mcpAgent.Text='Antigravity'
