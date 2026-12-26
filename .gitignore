@@ -10,3 +10,7 @@ native/target/
 *.pfx
 *.pem
 .env
+
+# Do not re-stage outdated binaries produced by the legacy release scripts.
+/Jebtool-Release/Jebtool-v1.0.0.exe*
+/Jebtool-Release/Jebtool-v1.1.0.exe*

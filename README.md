@@ -2,6 +2,13 @@
 
 [Tải Jebtool-v1.1.1.exe](Jebtool-Release/Jebtool-v1.1.1.exe) và bấm đúp để mở. Đây là một file phát hành có sẵn .NET 8 Desktop, giao diện WPF và công cụ quản trị Rust. Bản này chưa ký Authenticode. [Đối chiếu SHA-256](Jebtool-Release/Jebtool-v1.1.1.exe.sha256) nếu cần.
 
+## Nếu Chrome báo “Chưa xác minh”
+
+Khi thông báo ghi rõ Duyệt web an toàn đang tắt, mở **Cài đặt → Quyền riêng tư và bảo mật → Bảo mật → Duyệt web an toàn**. Chọn **Bảo vệ tiêu chuẩn** rồi thử tải lại. Nếu Chrome vẫn cảnh báo tệp nguy hiểm, dừng lại và kiểm tra cảnh báo trước khi mở. Xem [giải thích của Google](https://support.google.com/chrome/answer/6261569?hl=vi) và [cách chọn mức bảo vệ](https://support.google.com/chrome/answer/9890866?hl=vi).
+
+Mã SHA-256 dùng để đối chiếu nội dung tệp với bản phát hành. Tệp chưa có chữ ký số của nhà phát hành.
+
+
 ## Sử dụng
 
 - **Trang chủ** hiển thị CPU, RAM và thời gian hoạt động. Bấm **Làm mới** để lấy mẫu mới. **Mở quản trị máy chủ** chạy phần WinForms với khóa bản quyền như bản trước. Các chức năng này dùng Windows PowerShell 5.1 theo chính sách máy. Ứng dụng tự quản lý thành phần chạy cục bộ dưới `%LOCALAPPDATA%\Jebtool`.
@@ -17,13 +24,11 @@ Cài .NET SDK 8 trở lên, Rust MSVC và Windows SDK. Chạy `scripts/build.ps1
 
 Nếu có mô hình nhận diện hộp thoại lỗi được cấp phép, đặt tại `src/RemoteApp.Client/Models/error-dialogs.onnx` trước khi build. Bộ đọc Windows ML nhận YOLOv8 một lớp, NCHW 640×640, đầu ra 1×5×N trước NMS. Khi thiếu mô hình hoặc không tìm thấy vùng phù hợp, OCR đọc toàn ảnh.
 
-## Bản trước 1.1.0
-
-Mở [Jebtool-v1.1.0.exe](Jebtool-Release/Jebtool-v1.1.0.exe) bằng cách bấm đúp và nhập key bản quyền. Bản thử nghiệm chưa có chữ ký Authenticode. [Mã SHA-256](Jebtool-Release/Jebtool-v1.1.0.exe.sha256) giúp đối chiếu bản tải về.
+## Thành phần quản trị Windows Server
 
 Ứng dụng dùng Windows PowerShell 5.1, WinForms và .NET Framework sẵn có trên Windows có giao diện Desktop. Rust đóng gói giao diện cùng các module vào một EXE và cung cấp MCP cục bộ. Khi chạy, ứng dụng tạo một bản script UTF-8 có thể đọc được trong `%LOCALAPPDATA%\Jebtool\Runtime`, đối chiếu nội dung, mở bằng PowerShell theo chính sách của Windows và dọn tệp khi kết thúc bình thường. Các thao tác quản trị cần quyền tương ứng.
 
-## Dùng các chức năng mới
+### Các chức năng quản trị
 
 - **DNS** — Cài công cụ quản trị DNS (RSAT) trên máy chạy Jebtool. Chọn máy chủ, tải vùng và lọc theo loại hoặc nội dung. Bấm đúp một dòng để sửa dữ liệu và TTL. Tên và loại được khóa khi sửa. Bản ghi TXT nhiều chuỗi chỉ xem trong trình sửa. Bảng quản lý Windows DNS nội bộ.
 - **Giám sát** — Đo máy này để xem bộ đếm Windows. Quét ngay để kiểm tra thêm các đích và cổng đã nhập. Bảng phân biệt dung lượng đĩa với thời gian đĩa bận. Đối chiếu Page Faults với Pages/sec trước khi kết luận thiếu RAM.
@@ -34,7 +39,7 @@ Mở [Jebtool-v1.1.0.exe](Jebtool-Release/Jebtool-v1.1.0.exe) bằng cách bấm
 
 Cấu hình mới bảo vệ khóa AI, cấu hình MCP và thông tin đăng nhập giám sát bằng DPAPI của tài khoản Windows. Nếu từng dùng mcp.json cũ, ứng dụng chỉ nhập khi chưa có bản DPAPI và giữ nguyên tệp cũ. Kiểm tra thông tin riêng tư trong tệp đó.
 
-## Build từ mã nguồn
+### Kiểm thử riêng thành phần Rust và WinForms
 
 Dùng Rust stable MSVC, Visual Studio Build Tools và Windows SDK x64 có rc.exe trong PATH. Chạy tại gốc repo.
 
