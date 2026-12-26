@@ -1,6 +1,6 @@
-# Jebtool 1.1.4 cho Windows x64
+# Jebtool 1.1.5 cho Windows x64
 
-[Tải Jebtool-v1.1.4.exe](Jebtool-Release/Jebtool-v1.1.4.exe) và bấm đúp để mở. Đây là một file phát hành có sẵn .NET 8 Desktop, giao diện WPF và công cụ quản trị Rust. Bản này chưa ký Authenticode. [Đối chiếu SHA-256](Jebtool-Release/Jebtool-v1.1.4.exe.sha256) nếu cần.
+[Tải Jebtool-v1.1.5.exe](Jebtool-Release/Jebtool-v1.1.5.exe) và bấm đúp để mở. Đây là một file phát hành có sẵn .NET 8 Desktop, giao diện WPF và công cụ quản trị Rust. Bản này chưa ký Authenticode. [Đối chiếu SHA-256](Jebtool-Release/Jebtool-v1.1.5.exe.sha256) nếu cần.
 
 ## Nếu Chrome báo “Chưa xác minh”
 
@@ -10,6 +10,8 @@ Mã SHA-256 dùng để đối chiếu nội dung tệp với bản phát hành.
 
 
 ## Sử dụng
+
+Trong AI & MCP, nút **+** đưa nội dung DOCX, TXT, LOG, MD, CSV, JSON, XML hoặc YAML vào ô soạn. Giới hạn 8 MB và 8.000 ký tự cả câu hỏi. Kiểm tra thông tin riêng tư trước khi gửi. Chọn model bên cạnh nút Gửi.
 
 - **Trang chủ** hiển thị CPU, RAM và thời gian hoạt động. Bấm **Làm mới** để lấy mẫu mới. Bấm đúp EXE mở trực tiếp phần quản trị WinForms với khóa bản quyền như bản trước. Trong tab AI & MCP, chọn **AI ảnh / Kết nối** để mở tiện ích bổ sung. Các chức năng này dùng Windows PowerShell 5.1 theo chính sách máy. Ứng dụng tự quản lý thành phần chạy cục bộ dưới `%LOCALAPPDATA%\Jebtool`.
 - **Kết nối** nhận IP hoặc tên máy và cổng. Đăng nhập qua hộp thoại Windows trên máy đích cho phép RDP. Windows Home dùng làm máy xem. Dùng **Mở lời mời** nếu muốn chia sẻ phiên có người xác nhận và hai máy có Windows Remote Assistance. Chưa có relay theo ID hay dịch vụ điều khiển ngầm.

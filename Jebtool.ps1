@@ -1398,7 +1398,7 @@ namespace JebtoolTheme {
 
         private bool ShouldSkipBorder() {
             TextBoxBase tb = _ctrl as TextBoxBase;
-            if (tb != null && tb.BorderStyle == BorderStyle.None) return true;
+            if (tb != null && (tb.Multiline || tb.BorderStyle == BorderStyle.None)) return true;
             TreeView tv = _ctrl as TreeView;
             if (tv != null && tv.BorderStyle == BorderStyle.None) return true;
             ListView lv = _ctrl as ListView;
@@ -11850,7 +11850,7 @@ function Add-Button {
 Update-JebtoolLoading $script:JebLoadingForm 62 'Đang khởi tạo giao diện Jebtool & bộ máy Theme...' 10
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text            = "Jebtool v1.1.4 — Quản trị Active Directory & Windows Server"
+$form.Text            = "Jebtool v1.1.5 — Quản trị Active Directory & Windows Server"
 $form.ClientSize      = New-Object System.Drawing.Size(1102, 658)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.MinimumSize     = New-Object System.Drawing.Size([Math]::Min(1118, $wa.Width), [Math]::Min(690, $wa.Height))
@@ -11894,7 +11894,7 @@ $picHdrLogo.Image     = Get-JebtoolImageFromB64 $script:JebBadgeB64
 $pnlHeader.Controls.Add($picHdrLogo)
 
 $lblHdrTitle = New-Object System.Windows.Forms.Label
-$lblHdrTitle.Text        = "JEBTOOL v1.1.4  —  Quản trị Active Directory & Windows Server"
+$lblHdrTitle.Text        = "JEBTOOL v1.1.5  —  Quản trị Active Directory & Windows Server"
 $lblHdrTitle.UseMnemonic = $false
 $lblHdrTitle.Font        = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
 $lblHdrTitle.ForeColor   = [System.Drawing.Color]::FromArgb(15, 23, 42)
@@ -20532,7 +20532,32 @@ function Add-JebChatBubble {
     $script:aiChatBox.SelectionStart = $script:aiChatBox.TextLength
     $script:aiChatBox.SelectionLength = 0
     $script:aiChatBox.SelectionFont = $fontMain
-    $script:aiChatBox.SelectedText=("$Text`r`n`r`n")
+    if($Who -eq 'Bạn'){
+        $script:aiChatBox.SelectedText=("$Text`r`n`r`n")
+    }else{
+        $code=$false
+        foreach($line in ($Text -split '\r?\n')){
+            if($line -match '^\s*(?:```|~~~)'){$code=!$code;continue}
+            $heading=!$code -and $line -match '^\s*#{1,6}\s+'
+            if(!$code){
+                $line=$line -replace '^\s*#{1,6}\s+','' -replace '^\s*[-*+]\s+','• ' -replace '^\s*>\s+',''
+                $line=$line -replace '\[([^\]]+)\]\((https?://[^)]+)\)','$1 ($2)'
+                if($line -match '^\s*[-*_]{3,}\s*$'){continue}
+            }
+            $parts=if($code){$line}else{[regex]::Split($line,'(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|(?<!\w)\*[^*\r\n]+\*(?!\w))')}
+            foreach($part in $parts){
+                if(!$part){continue}
+                $bold=!$code -and $part -match '^(\*\*|__)(.+)\1$'
+                $display=$part
+                if($bold){$display=$part.Substring(2,$part.Length-4)}
+                elseif(!$code -and $part -match '^([`*])(.+)\1$'){$display=$part.Substring(1,$part.Length-2)}
+                $script:aiChatBox.SelectionFont=if($heading -or $bold){$fontBold}else{$fontMain}
+                $script:aiChatBox.SelectedText=$display
+            }
+            $script:aiChatBox.SelectedText=[Environment]::NewLine
+        }
+        $script:aiChatBox.SelectedText=[Environment]::NewLine
+    }
     $script:aiChatBox.ScrollToCaret()
 }
 function Save-JebAiSettings {

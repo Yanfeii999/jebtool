@@ -119,9 +119,23 @@ $script:AiHistory=[Collections.ArrayList]::new()
 . (Get-JebPanelSetup '$pnlAiLeft = New-Object' 'function Show-JebAiPanel')
 . "$root\modules\Ai.ps1"
 . (Get-JebPanelSetup '$btnAiNew.Add_Click({' '$btnAiSettings.Add_Click(')
+Add-JebChatBubble 'Jebtool AI' "### DHCP`r`n**Địa chỉ** 95% + 10.0.0.1"
+Assert-Jeb ($aiChatBox.Text.Contains('Địa chỉ 95% + 10.0.0.1') -and !$aiChatBox.Text.Contains('**') -and !$aiChatBox.Text.Contains('###')) 'Markdown rendering'
+Assert-Jeb ((Read-JebChatFile "$root\modules\topics.json").Contains('DNS')) 'document input'
+Assert-Jeb ($btnAiAttach.Right -lt $aiInput.Left -and $aiInput.Right -lt $aiModelQuick.Left -and $aiModelQuick.Right -lt $btnAiSend.Left) 'composer layout'
+$btnAiNew.PerformClick()
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$doc=Join-Path ([IO.Path]::GetTempPath()) (([guid]::NewGuid().ToString())+'.docx')
+try{
+    $z=[IO.Compression.ZipFile]::Open($doc,'Create')
+    $w=[IO.StreamWriter]::new($z.CreateEntry('word/document.xml').Open())
+    $w.Write('<w:document xmlns:w="urn:word"><w:p><w:t>DNS nội bộ</w:t></w:p></w:document>')
+    $w.Dispose();$z.Dispose()
+    Assert-Jeb ((Read-JebChatFile $doc) -eq 'DNS nội bộ') 'Word import'
+}finally{[IO.File]::Delete($doc)}
 $modelBefore=$aiModelQuick.Text
 $sample.PerformClick()
-Assert-Jeb ($aiInput.Text -eq $sample.Text -and $aiModelQuick.Text -eq $modelBefore -and $aiModelQuick.Width -eq 218) 'prompt preserves model'
+Assert-Jeb ($aiInput.Text -eq $sample.Text -and $aiModelQuick.Text -eq $modelBefore -and $aiModelQuick.Width -eq 139) 'prompt preserves model'
 $aiInput.Text='Viết bài thơ về bóng đá DNS'
 $btnAiSend.PerformClick()
 Assert-Jeb ($aiChatBox.Text.Contains($script:JebPolicy.refusal) -and !$script:jebTasks.ContainsKey('AI')) 'offline topic rejection before key'
