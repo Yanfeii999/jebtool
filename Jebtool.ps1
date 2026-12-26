@@ -11860,7 +11860,7 @@ function Add-Button {
 Update-JebtoolLoading $script:JebLoadingForm 62 'Đang khởi tạo giao diện Jebtool & bộ máy Theme...' 10
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text            = "Jebtool v1.1.8 — Quản trị Active Directory & Windows Server"
+$form.Text            = "Jebtool v1.1.9 — Quản trị Active Directory & Windows Server"
 $form.ClientSize      = New-Object System.Drawing.Size(1102, 658)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.MinimumSize     = New-Object System.Drawing.Size([Math]::Min(1118, $wa.Width), [Math]::Min(690, $wa.Height))
@@ -11904,7 +11904,7 @@ $picHdrLogo.Image     = Get-JebtoolImageFromB64 $script:JebBadgeB64
 $pnlHeader.Controls.Add($picHdrLogo)
 
 $lblHdrTitle = New-Object System.Windows.Forms.Label
-$lblHdrTitle.Text        = "JEBTOOL v1.1.8  —  Quản trị Active Directory & Windows Server"
+$lblHdrTitle.Text        = "JEBTOOL v1.1.9  —  Quản trị Active Directory & Windows Server"
 $lblHdrTitle.UseMnemonic = $false
 $lblHdrTitle.Font        = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
 $lblHdrTitle.ForeColor   = [System.Drawing.Color]::FromArgb(15, 23, 42)
@@ -20546,7 +20546,28 @@ function Add-JebChatBubble {
         $box.SelectedText=("$Text`r`n`r`n")
     }else{
         $code=$false
-        foreach($line in ($Text -split '\r?\n')){
+        $rows=$Text -split '\r?\n'
+        $headers=@()
+        for($i=0;$i -lt $rows.Count;$i++){
+            $line=$rows[$i]
+            if(!$code){
+                $divider='^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$'
+                if($line -match $divider){continue}
+                if($line.Contains('|') -and $i+1 -lt $rows.Count -and $rows[$i+1] -match $divider){
+                    $headers=$line.Trim().Trim('|') -split '(?<!\\)\|'
+                    $i++
+                    continue
+                }
+                if($headers.Count){
+                    $cells=$line.Trim().Trim('|') -split '(?<!\\)\|'
+                    if($cells.Count -eq $headers.Count){
+                        $fields=for($j=0;$j -lt $cells.Count;$j++){
+                            $headers[$j].Trim()+': '+$cells[$j].Trim().Replace('\|','|')
+                        }
+                        $line='• '+($fields -join '   ·   ')
+                    }else{$headers=@()}
+                }
+            }
             if($line -match '^\s*(?:```|~~~)'){$code=!$code;continue}
             $heading=!$code -and $line -match '^\s*#{1,6}\s+'
             if(!$code){

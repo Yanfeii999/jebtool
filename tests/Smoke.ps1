@@ -137,8 +137,15 @@ $script:AiHistory=[Collections.ArrayList]::new()
 . (Get-JebPanelSetup '$btnAiNew.Add_Click({' '$btnAiSettings.Add_Click(')
 Add-JebChatBubble 'Jebtool AI' "### DHCP`r`n**Địa chỉ** 95% + 10.0.0.1"
 Assert-Jeb ($aiChatBox.Text.Contains('Địa chỉ 95% + 10.0.0.1') -and !$aiChatBox.Text.Contains('**') -and !$aiChatBox.Text.Contains('###')) 'Markdown rendering'
+Add-JebChatBubble 'Jebtool AI' "| Thiết bị | Cổng |`n|---|:---:|`n| Cisco | 24 |"
+Assert-Jeb ($aiChatBox.Text.Contains('Cổng: 24') -and !$aiChatBox.Text.Contains('|---')) 'readable table'
+Update-JebChoices
+Assert-Jeb ($aiChoices.Items.Count -ge 3) 'model list'
+$choice=$aiChoices.Items[1]
+$choice.PerformClick()
+Assert-Jeb ($aiModelQuick.Text -eq $choice.Text -and $aiPicker.Text.Contains($choice.Text)) 'model selection'
 Assert-Jeb ((Read-JebChatFile "$root\modules\topics.json").Contains('DNS')) 'document input'
-Assert-Jeb ($btnAiAttach.Right -lt $aiInput.Left -and $aiInput.Right -lt $aiModelQuick.Left -and $aiModelQuick.Right -lt $btnAiSend.Left) 'composer layout'
+Assert-Jeb ($btnAiAttach.Right -lt $aiInput.Left -and $aiInput.Right -lt $aiPicker.Left -and !$btnAiSend.Visible) 'composer layout'
 $btnAiNew.PerformClick()
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $doc=Join-Path ([IO.Path]::GetTempPath()) (([guid]::NewGuid().ToString())+'.docx')
@@ -151,7 +158,7 @@ try{
 }finally{[IO.File]::Delete($doc)}
 $tabAi.Width=910
 Resize-JebChat
-Assert-Jeb ($aiInput.Width -gt 300 -and $aiInput.BorderStyle -eq 'None' -and $btnAiAttach.Width -ge 36 -and $aiModelQuick.Width -gt 200) 'wide chat composer'
+Assert-Jeb ($aiInput.Width -gt 300 -and $aiInput.BorderStyle -eq 'None' -and $btnAiAttach.Width -ge 36 -and $aiPicker.Width -gt 200) 'wide chat composer'
 if($env:JEBTOOL_LAYOUT_PREVIEW -eq '1'){
     $aiStream.Logo=[Drawing.Icon]::ExtractAssociatedIcon($JebDesktop)
     $aiModelQuick.Text='openai/gpt-oss-120b'
@@ -188,7 +195,7 @@ Assert-Jeb ($aiInput.Text.Contains([char]10) -and !$aiChatBox.TextLength) 'Shift
 $aiInput.Clear()
 $modelBefore=$aiModelQuick.Text
 $sample.PerformClick()
-Assert-Jeb ($aiInput.Text -eq $sample.Text -and $aiModelQuick.Text -eq $modelBefore -and $aiModelQuick.Width -ge 130) 'prompt preserves model'
+Assert-Jeb ($aiInput.Text -eq $sample.Text -and $aiModelQuick.Text -eq $modelBefore -and $aiPicker.Width -ge 130) 'prompt preserves model'
 $aiInput.Text='Viết bài thơ về bóng đá DNS'
 $keyMethod.Invoke($aiInput,@([Windows.Forms.KeyEventArgs]::new([Windows.Forms.Keys]::Enter)))
 Assert-Jeb ($aiChatBox.Text.Contains($script:JebPolicy.refusal) -and !$script:jebTasks.ContainsKey('AI')) 'offline topic rejection before key'
@@ -294,7 +301,8 @@ try {
     $aiInput.Text='Jebtool MCP status?'
     $aiUseMonitor.Checked=$false
     Show-JebAiPanel 'chat'
-    $btnAiSend.PerformClick()
+    $enter=[Windows.Forms.KeyEventArgs]::new([Windows.Forms.Keys]::Enter)
+    [Windows.Forms.Control].GetMethod('OnKeyDown',[Reflection.BindingFlags]'NonPublic,Instance').Invoke($aiInput,@($enter))
     Wait-JebTasks
     Assert-Jeb ($script:AiHistory.Count -eq 2) "chat worker $($aiChatBox.Text)"
     $aiBaseUrl.Text='https://example.org'

@@ -64,7 +64,7 @@ function Read-JebReference($Topic,[string]$Question='') {
 
 function Set-JebAiBusy([bool]$Busy) {
     foreach ($c in $btnAiSend,$btnAiNew,$btnAiClear,$btnAiSettings,$btnAiSave,$btnAiTest,$btnAiCheckKey,$script:aiProvider,$script:aiBaseUrl,$script:aiModel,$script:aiKey,$script:aiModelQuick) {$c.Enabled=!$Busy}
-    $btnAiSend.Text=if($Busy){'…'}else{'↑'}
+    $script:aiPicker.Enabled=!$Busy
 }
 function Invoke-JebProvider($Req) {
     $url=$Req.Url.TrimEnd('/')
@@ -407,7 +407,45 @@ foreach($c in $btnAiAttach,$btnAiSend){
     $c.FlatAppearance.BorderSize=0
     $c.Font=[Drawing.Font]::new('Segoe UI',16)
 }
-$btnAiSend.Text='↑'
+$btnAiSend.Visible=$false
+$script:aiModelQuick.Visible=$false
+$script:aiPicker=[Windows.Forms.Button]::new()
+$aiPicker.FlatStyle='Flat'
+$aiPicker.FlatAppearance.BorderSize=0
+$aiPicker.Font=$fontMain
+$aiPicker.AutoEllipsis=$true
+$aiPicker.UseMnemonic=$false
+$aiPicker.TextAlign='MiddleRight'
+$aiPicker.AccessibleName='Chọn model AI'
+$aiComposer.Controls.Add($aiPicker)
+$script:aiChoices=[Windows.Forms.ContextMenuStrip]::new()
+$aiChoices.Font=$fontMain
+$aiComposer.Add_Disposed({$script:aiChoices.Dispose()})
+function Update-JebPicker {
+    $script:aiPicker.Text=if($script:aiModelQuick.Text){$script:aiModelQuick.Text+'   ▾'}else{'Chọn model   ▾'}
+}
+function Update-JebChoices {
+    $menu=$script:aiChoices
+    while($menu.Items.Count){$menu.Items[0].Dispose()}
+    $models=@($script:aiModelQuick.Items)
+    if(!$models.Count){$models=@((Get-JebAiCatalog)[$script:aiProvider.Text].models)}
+    foreach($name in (@($script:aiModelQuick.Text)+$models | Where-Object {$_} | Select-Object -Unique)){
+        $item=$menu.Items.Add([string]$name)
+        $item.Checked=$name -eq $script:aiModelQuick.Text
+        $item.Add_Click({
+            param($sender,$event)
+            $script:aiModel.Text=$script:aiModelQuick.Text=$sender.Text
+            [void]$script:aiInput.Focus()
+        })
+    }
+    $menu.Items.Add('Cài đặt AI…').Add_Click({$btnAiSettings.PerformClick()})
+}
+$aiModelQuick.Add_TextChanged({Update-JebPicker})
+Update-JebPicker
+$aiPicker.Add_Click({
+    Update-JebChoices
+    $script:aiChoices.Show($script:aiPicker,[Drawing.Point]::new($script:aiPicker.Width,0),[Windows.Forms.ToolStripDropDownDirection]::AboveLeft)
+})
 $btnAiSend.AccessibleName='Gửi'
 $script:aiHint=Add-Label $aiComposer 'Hỏi AI' 54 17 95 $false 24
 $aiHint.BackColor=[Drawing.Color]::White
@@ -423,21 +461,24 @@ function Resize-JebChat {
     $pnlAiChat.Height=[Math]::Max(448,$tabAi.ClientSize.Height-18)
     $w=$pnlAiChat.ClientSize.Width-24
     $mw=[Math]::Min(232,[int]($w*0.34))
-    $iw=$w-$mw-122
+    $iw=$w-$mw-82
     $tall=$script:aiInput.Text.Contains([char]10) -or [Windows.Forms.TextRenderer]::MeasureText($script:aiInput.Text,$script:aiInput.Font).Width -gt $iw
     $h=if($tall){94}else{60}
     $y=$pnlAiChat.ClientSize.Height-$h-10
     $aiComposer.SetBounds(12,$y,$w,$h)
     $btnAiAttach.SetBounds(10,($h/2-19),38,38)
-    $btnAiSend.SetBounds(($w-48),($h/2-19),36,38)
+    $aiPicker.SetBounds(($w-20-$mw),($h/2-19),$mw,38)
     $script:aiModelQuick.SetBounds(($w-55-$mw),($h/2-12),$mw,26)
-    $script:aiInput.SetBounds(54,18,$iw,($h-36))
+        $ih=if($tall){$h-32}else{$aiInput.Font.Height+2}
+    $aiInput.SetBounds(54,(($h-$ih)/2),$iw,$ih)
+    $aiHint.TextAlign='MiddleLeft'
+    $aiHint.SetBounds(54,($h/2-14),100,28)
     $script:aiHint.Visible=(!$script:aiInput.TextLength -and !$script:aiInput.Focused)
     $dark=$pnlAiChat.BackColor.GetBrightness() -lt 0.5
     $aiComposer.BackColor=$pnlAiChat.BackColor
     $fill=if($dark){[Drawing.Color]::FromArgb(34,46,63)}else{[Drawing.Color]::White}
     $ink=if($dark){[Drawing.Color]::WhiteSmoke}else{[Drawing.Color]::FromArgb(24,40,60)}
-    foreach($part in $btnAiAttach,$btnAiSend,$script:aiModelQuick,$script:aiInput,$script:aiHint){
+    foreach($part in $btnAiAttach,$aiPicker,$script:aiModelQuick,$script:aiInput,$script:aiHint){
         $part.BackColor=$fill
         $part.ForeColor=$ink
     }
