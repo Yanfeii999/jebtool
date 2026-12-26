@@ -7,7 +7,7 @@ function Find-JebTopic([string]$Question,$History) {
     if (!$Question -or $Question.Length -gt 8000){return}
     $q=ConvertTo-JebSearchText $Question
     if ($q -match ('\b(?:'+$script:JebPolicy.deny+')\b')){return}
-    $prior=@($History|Where-Object {$_.role -eq 'user'}|Select-Object -Last 12)
+    $prior=@($History|Where-Object {$_.role -eq 'user' -and (ConvertTo-JebSearchText $_.content) -notmatch $script:JebPolicy.quick.hello}|Select-Object -Last 12)
     [array]::Reverse($prior)
     foreach($turn in (@(@{content=$Question})+$prior)){
         $parts=(ConvertTo-JebSearchText $turn.content) -split '\[tai lieu\]',2
@@ -119,6 +119,22 @@ function Start-JebAi([string]$Action){
     if ($Action -eq 'Chat' -and !$question){return}
     $topic=$null
     if($Action -eq 'Chat'){
+        $q=ConvertTo-JebSearchText $question
+        $quick=$script:JebPolicy.quick
+        $localReply=$null
+        $lastAsk=$script:AiHistory|Where-Object {$_.role -eq 'user' -and (ConvertTo-JebSearchText $_.content) -notmatch $quick.hello}|Select-Object -Last 1
+        if($q -match $quick.hello){$localReply=$quick.hiVi}
+        elseif($q -match $quick.count -or ($q -match $quick.number -and $lastAsk -and (ConvertTo-JebSearchText $lastAsk.content) -match $quick.count)){$localReply=$quick.gpoVi}
+        if($localReply){
+            Add-JebChatBubble 'Bạn' $question
+            Add-JebChatBubble 'Jebtool AI' $localReply
+            [void]$script:AiHistory.Add(@{role='user';content=$question})
+            [void]$script:AiHistory.Add(@{role='assistant';content=$localReply})
+            if($script:AiHistory.Count -gt 24){$script:AiHistory.RemoveRange(0,2)}
+            Save-JebTurn $question $localReply ''
+            $script:aiInput.Clear()
+            return
+        }
         $topic=Find-JebTopic $question $script:AiHistory
         if(!$topic){
             Add-JebChatBubble 'Bạn' $question

@@ -18,6 +18,10 @@ static class Checks
     [STAThread]
     static void Main(string[] args){
         var scope=Scope.Rules;
+        Check(scope.LocalReply("xin chào",[],false)?.StartsWith("Chào bạn")==true,"greet");
+        Check(scope.LocalReply("hỏi con số cụ thể",[new("user","bạn cho tôi hỏi tổng bao nhiêu chính sách gpo")],false)?.Contains("50 mẫu")==true,"specific number");
+        Check(scope.LocalReply("hỏi con số cụ thể",[new("user","số GPO trong domain")],false)==null,"no invented domain count");
+        Check(scope.Select("ngắn gọn",[new("user","GPO là gì")])?.Title=="Group Policy","shorter");
         foreach(var (prompt,expected) in new (string,string)[]{
             ("DNS trên Windows Server","DNS"),("Chia mạng con 192.168.42.0/24","CIDR"),
             ("cau hinh dhcp the nao","DHCP"),("định tuyến OSPF","OSPF"),

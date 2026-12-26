@@ -245,7 +245,13 @@ foreach($q in 'còn lệnh cập nhật các chính sách','lenh cap nhat chinh 
     Assert-Jeb ((Find-JebTopic $q $priorGpo).title -eq 'Group Policy') "GPO follow up $q"
 }
 Assert-Jeb (!(Find-JebTopic 'cập nhật chính sách bảo hiểm' $priorGpo)) 'unrelated policies'
-Write-Host 'PASS GPO follow-ups'
+foreach($prompt in 'xin chào','bạn cho tôi hỏi tổng bao nhiêu chính sách gpo','hỏi con số cụ thể'){
+    $aiInput.Text=$prompt
+    Start-JebAi 'Chat'
+    Assert-Jeb (!$aiInput.Text -and $AiHistory[-1].content.StartsWith($(if($prompt -eq 'xin chào'){'Chào bạn'}else{'Jebtool có 50'}))) $prompt
+}
+Remove-JebThread
+Write-Host 'PASS GPO follow-ups and local answers'
 $chain=$priorGpo+@(1..5|ForEach-Object {@{role='user';content='Ví dụ'}})
 Assert-Jeb ((Find-JebTopic 'Cấu hình như thế nào?' $chain).title -eq 'Group Policy') 'long context'
 Assert-Jeb ((Find-JebTopic "GPO nào áp dụng? [Tài liệu] DNS DHCP" @()).title -eq 'Group Policy') 'question before file'

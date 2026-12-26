@@ -140,6 +140,14 @@ internal sealed partial class Shell
     private async void Send(){
         if(busy||string.IsNullOrWhiteSpace(draft))return;
         var provider=prefs.Provider;
+        if(Scope.Rules.LocalReply(draft,current.Messages,prefs.English) is string local){
+            current.Provider=provider;
+            current.Messages.Add(new("user",draft.Trim()));
+            current.Messages.Add(new("assistant",local));
+            draft="";
+            try{SaveChat();}catch{Notify("Không lưu được lịch sử.","Could not save history.");}
+            Render();return;
+        }
         var topic=Scope.Rules.Select(draft,current.Messages);
         if(topic==null){
             if(current.Messages.LastOrDefault()?.Text!=Scope.Rules.Reject(prefs.English))

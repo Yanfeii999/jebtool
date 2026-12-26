@@ -9,7 +9,8 @@ using System.Text.RegularExpressions;
 namespace RemoteApp;
 
 internal record Topic(string Title,string Match,string? Url);
-internal record Scope(string Deny,string Follow,string Refusal,string EnglishRefusal,string Guide,Topic[] Topics)
+internal record QuickReplies(string Hello,string Count,string Number,string HiVi,string HiEn,string GpoVi,string GpoEn);
+internal record Scope(QuickReplies Quick,string Deny,string Follow,string Refusal,string EnglishRefusal,string Guide,Topic[] Topics)
 {
     public static readonly Scope Rules=Load();
     private static Scope Load(){
@@ -21,11 +22,18 @@ internal record Scope(string Deny,string Follow,string Refusal,string EnglishRef
         return Regex.Replace(Regex.Replace(plain,@"[\p{Mn}\p{Cf}]",""),@"\s+"," ").Trim();
     }
     static bool Matches(string s,string pattern)=>Regex.IsMatch(s,@"\b(?:"+pattern+@")\b",RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(300));
+    public string? LocalReply(string prompt,IEnumerable<Turn> history,bool english){
+        var q=Normalize(prompt);
+        if(Regex.IsMatch(q,Quick.Hello))return english?Quick.HiEn:Quick.HiVi;
+        if(Regex.IsMatch(q,Quick.Number))
+            q=history.Where(t=>t.Role=="user").Reverse().Select(t=>Normalize(t.Text)).FirstOrDefault(s=>!Regex.IsMatch(s,Quick.Hello))??"";
+        return Regex.IsMatch(q,Quick.Count)?(english?Quick.GpoEn:Quick.GpoVi):null;
+    }
     public Topic? Select(string prompt,IEnumerable<Turn> history){
         if(prompt.Length is 0 or >8000)return null;
         var q=Normalize(prompt);
         if(Matches(q,Deny))return null;
-        foreach(var text in history.Where(m=>m.Role=="user").TakeLast(12).Reverse().Select(m=>Normalize(m.Text)).Prepend(q)){
+        foreach(var text in history.Where(m=>m.Role=="user"&&!Regex.IsMatch(Normalize(m.Text),Quick.Hello)).TakeLast(12).Reverse().Select(m=>Normalize(m.Text)).Prepend(q)){
             var parts=text.Split("[tai lieu]",2);
             var ask=parts[0].Trim();
             if(Matches(ask,Deny))return null;
