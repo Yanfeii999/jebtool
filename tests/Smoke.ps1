@@ -7,7 +7,7 @@ $tokens=$errors=$null
 $ast=[Management.Automation.Language.Parser]::ParseFile("$root\Jebtool.ps1",[ref]$tokens,[ref]$errors)
 if ($errors){throw $errors[0]}
 # Unit harness for the individual panels. No domain changes, user profiles, or external API calls.
-$functions='Add-Label','Add-Button','Add-JebText','Add-JebCombo','Add-JebHint','Set-JebRows','Add-JebGrid','Get-JebMonLevel','Get-JebMonitorRows','Get-JebRdpAddress','Add-JebChatBubble','Get-JebAiCatalog','Set-JebAiModels','Show-JebAiPanel','Update-JebMcpAgentConfig','Update-JebMcpServerList'
+$functions='Update-JebOuLayout','Add-Label','Add-Button','Add-JebText','Add-JebCombo','Add-JebHint','Set-JebRows','Add-JebGrid','Get-JebMonLevel','Get-JebMonitorRows','Get-JebRdpAddress','Add-JebChatBubble','Get-JebAiCatalog','Set-JebAiModels','Show-JebAiPanel','Update-JebMcpAgentConfig','Update-JebMcpServerList'
 foreach ($f in $ast.FindAll({param($n) $n -is [Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in $functions},$false)){
     . ([scriptblock]::Create($f.Extent.Text))
 }
@@ -27,6 +27,22 @@ $fontMain=[Drawing.Font]::new('Segoe UI',9.5)
 $fontBold=[Drawing.Font]::new('Segoe UI',9.5,[Drawing.FontStyle]::Bold)
 $fontSmall=[Drawing.Font]::new('Segoe UI',8.5)
 $form=[Windows.Forms.Form]::new()
+$tabs=[Windows.Forms.TabControl]::new()
+$tabOU=[Windows.Forms.TabPage]::new()
+$other=[Windows.Forms.TabPage]::new()
+$tabs.TabPages.Add($tabOU)
+$tabs.TabPages.Add($other)
+$tabs.CreateControl()
+$grpTree=[Windows.Forms.GroupBox]::new()
+$grpTree.SetBounds(820,52,272,468)
+$pnlContentHost=[Windows.Forms.Panel]::new()
+$pnlContentHost.Left=176
+foreach($page in @($tabOU,$other,$tabOU)){
+    $tabs.SelectedTab=$page
+    Update-JebOuLayout
+    if($page -eq $tabOU){Assert-Jeb ($grpTree.Visible -and $pnlContentHost.Width -eq 636) 'OU layout'}
+    else{Assert-Jeb (!$grpTree.Visible -and $pnlContentHost.Right -eq $grpTree.Right) 'other tabs use full width'}
+}
 $tabDns=[Windows.Forms.TabPage]::new()
 $tabAi=[Windows.Forms.TabPage]::new()
 $tabMonitor=[Windows.Forms.TabPage]::new()
@@ -133,9 +149,20 @@ try{
     $w.Dispose();$z.Dispose()
     Assert-Jeb ((Read-JebChatFile $doc) -eq 'DNS nội bộ') 'Word import'
 }finally{[IO.File]::Delete($doc)}
+$tabAi.Width=910
+Resize-JebChat
+Assert-Jeb ($aiInput.Width -gt 300 -and $aiInput.BorderStyle -eq 'FixedSingle' -and $btnAiAttach.Width -ge 46 -and $aiModelQuick.Width -gt 200) 'wide chat composer'
+if($env:JEBTOOL_LAYOUT_PREVIEW -eq '1'){
+    $bitmap=[Drawing.Bitmap]::new($pnlAiChat.Width,$pnlAiChat.Height)
+    try{
+        $pnlAiChat.DrawToBitmap($bitmap,[Drawing.Rectangle]::new(0,0,$bitmap.Width,$bitmap.Height))
+        [void][IO.Directory]::CreateDirectory("$root\artifacts\checks")
+        $bitmap.Save("$root\artifacts\checks\composer.png",[Drawing.Imaging.ImageFormat]::Png)
+    }finally{$bitmap.Dispose()}
+}
 $modelBefore=$aiModelQuick.Text
 $sample.PerformClick()
-Assert-Jeb ($aiInput.Text -eq $sample.Text -and $aiModelQuick.Text -eq $modelBefore -and $aiModelQuick.Width -eq 139) 'prompt preserves model'
+Assert-Jeb ($aiInput.Text -eq $sample.Text -and $aiModelQuick.Text -eq $modelBefore -and $aiModelQuick.Width -ge 130) 'prompt preserves model'
 $aiInput.Text='Viết bài thơ về bóng đá DNS'
 $btnAiSend.PerformClick()
 Assert-Jeb ($aiChatBox.Text.Contains($script:JebPolicy.refusal) -and !$script:jebTasks.ContainsKey('AI')) 'offline topic rejection before key'

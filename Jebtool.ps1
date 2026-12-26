@@ -11850,7 +11850,7 @@ function Add-Button {
 Update-JebtoolLoading $script:JebLoadingForm 62 'Đang khởi tạo giao diện Jebtool & bộ máy Theme...' 10
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text            = "Jebtool v1.1.5 — Quản trị Active Directory & Windows Server"
+$form.Text            = "Jebtool v1.1.6 — Quản trị Active Directory & Windows Server"
 $form.ClientSize      = New-Object System.Drawing.Size(1102, 658)
 $wa = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
 $form.MinimumSize     = New-Object System.Drawing.Size([Math]::Min(1118, $wa.Width), [Math]::Min(690, $wa.Height))
@@ -11894,7 +11894,7 @@ $picHdrLogo.Image     = Get-JebtoolImageFromB64 $script:JebBadgeB64
 $pnlHeader.Controls.Add($picHdrLogo)
 
 $lblHdrTitle = New-Object System.Windows.Forms.Label
-$lblHdrTitle.Text        = "JEBTOOL v1.1.5  —  Quản trị Active Directory & Windows Server"
+$lblHdrTitle.Text        = "JEBTOOL v1.1.6  —  Quản trị Active Directory & Windows Server"
 $lblHdrTitle.UseMnemonic = $false
 $lblHdrTitle.Font        = New-Object System.Drawing.Font("Segoe UI", 12, [System.Drawing.FontStyle]::Bold)
 $lblHdrTitle.ForeColor   = [System.Drawing.Color]::FromArgb(15, 23, 42)
@@ -13631,7 +13631,16 @@ $subQuotaTabs.Add_SelectedIndexChanged({
     $script:Sync = $true; Set-TreeSelectionFromCombo; $script:Sync = $false
     if ($null -ne $script:ThemeEngine -and $script:ThemeEngine.IsStyled) { $script:ThemeEngine.RefreshNow() }
 })
+function Update-JebOuLayout {
+    $showTree=($tabs.SelectedTab -eq $tabOU)
+    $grpTree.Visible=$showTree
+    $edge=if($showTree){$grpTree.Left-8}else{$grpTree.Right}
+    $pnlContentHost.Width=[Math]::Max(1,$edge-$pnlContentHost.Left)
+}
+$grpTree.Add_SizeChanged({Update-JebOuLayout})
+$form.Add_Shown({Update-JebOuLayout})
 $tabs.Add_SelectedIndexChanged({
+    Update-JebOuLayout
     Update-NavSelection
     $script:Sync = $true; Set-TreeSelectionFromCombo; $script:Sync = $false
     if ($tabs.SelectedTab -eq $tabDisk -and -not $script:DiskLoaded) {

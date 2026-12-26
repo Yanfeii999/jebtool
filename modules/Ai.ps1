@@ -305,28 +305,32 @@ $script:aiChatBox.WordWrap=$true
 $script:aiChatBox.RightMargin=0
 $script:aiInput.BorderStyle='None'
 $script:aiWelcome.Height=302
-$script:aiInput.ScrollBars='None'
-$script:aiInput.SetBounds(52,392,162,23)
-$script:aiInput.Add_TextChanged({
-    if($script:aiInput.TextLength -gt 20 -or $script:aiInput.Text.Contains([Environment]::NewLine)){
-        $script:aiInput.SetBounds(52,384,162,38)
-        $script:aiInput.ScrollBars='Vertical'
-    }else{
-        $script:aiInput.ScrollBars='None'
-        $script:aiInput.SetBounds(52,392,162,23)
-    }
-})
-$pnlAiChat.Add_Paint({
-    param($surface,$paint)
-    $path=[Drawing.Drawing2D.GraphicsPath]::new()
-    $pen=[Drawing.Pen]::new([Drawing.Color]::FromArgb(145,169,199),1.3)
-    try{
-        $paint.Graphics.SmoothingMode='AntiAlias'
-        $path.AddArc(3,374,56,56,90,180)
-        $path.AddArc(371,374,56,56,270,180)
-        $path.CloseFigure()
-        $paint.Graphics.DrawPath($pen,$path)
-    }finally{$pen.Dispose();$path.Dispose()}
-})
+$script:aiInput.BorderStyle='FixedSingle'
+$script:aiInput.ScrollBars='Vertical'
+$script:aiInput.SetBounds(62,378,153,48)
+$btnAiAttach.SetBounds(9,380,46,44)
+$btnAiAttach.Font=[Drawing.Font]::new('Segoe UI',13,[Drawing.FontStyle]::Bold)
+$script:aiModelQuick.SetBounds(222,388,130,30)
+$btnAiSend.SetBounds(359,380,62,44)
+foreach($c in $btnAiSend,$script:aiModelQuick){$c.Anchor='Bottom,Right'}
+$btnAiAttach.Anchor='Bottom,Left'
+$btnAiClear.Anchor='Top,Right'
+$script:aiChatBox.Anchor='Top,Left,Right,Bottom'
+$script:aiWelcome.Anchor='Top,Left,Right,Bottom'
+foreach($c in $script:aiWelcome.Controls){$c.Anchor='Top,Left,Right'}
+function Resize-JebChat {
+    $pnlAiChat.Width=[Math]::Max(432,$tabAi.ClientSize.Width-202)
+    $pnlAiChat.Height=[Math]::Max(448,$tabAi.ClientSize.Height-18)
+    $w=$pnlAiChat.ClientSize.Width
+    $y=$pnlAiChat.ClientSize.Height-68
+    $mw=[Math]::Min(232,[int]($w*0.31))
+    $btnAiAttach.SetBounds(10,($y+2),46,44)
+    $btnAiSend.SetBounds(($w-72),($y+2),62,44)
+    $script:aiModelQuick.SetBounds(($w-82-$mw),($y+10),$mw,30)
+    $script:aiInput.SetBounds(64,$y,($w-155-$mw),48)
+}
+$tabAi.Add_SizeChanged({Resize-JebChat})
+$pnlAiChat.Add_VisibleChanged({if($pnlAiChat.Visible){Resize-JebChat}})
+Resize-JebChat
 $tabAi.AutoScroll=$true
 $script:aiModelQuick.Add_SelectionChangeCommitted({$script:aiModel.Text=$script:aiModelQuick.SelectedItem})
