@@ -34,6 +34,11 @@ static class Checks
         Check(scope.Select("chính sách bảo hiểm",[new("user","gpo")])==null,"nontechnical policy");
         Check(scope.Select("Cách sửa?",[new("user","Lỗi DNS")])?.Title=="DNS","follow up");
         Check(scope.Select("Nấu gì?",[new("user","Lỗi DNS")])==null,"no unrelated follow up");
+        Check(scope.Select("GPO [Tài liệu] DNS DHCP",[])?.Title=="Group Policy","attachment priority");
+        Check(scope.Select("Hướng dẫn từng bước",[new("user","Chặn USB")])?.Title=="Group Policy","policy followup");
+        Check(scope.Select("tao user hang loat",[])?.Title=="Active Directory","AD users");
+        Check(scope.Select("Cài FTP",[])?.Title=="Windows Server","FTP");
+        Check(scope.Select("giám sát hệ thống",[])?.Title=="Windows Server","monitoring");
         var sample=ReferenceReader.Extract("<main><script>secret</script> DNS <b>query</b>"+new string('1',320)+"</main>","DNS");
         Check(sample!=null&&sample.Contains("query")&&!sample.Contains("secret"),"HTML filtering");
         var targeted=ReferenceReader.Extract("DNS "+new string('a',7200)+" conditional forwarder details","DNS","Configure conditional forwarder");

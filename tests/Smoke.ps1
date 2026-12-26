@@ -246,6 +246,13 @@ foreach($q in 'còn lệnh cập nhật các chính sách','lenh cap nhat chinh 
 }
 Assert-Jeb (!(Find-JebTopic 'cập nhật chính sách bảo hiểm' $priorGpo)) 'unrelated policies'
 Write-Host 'PASS GPO follow-ups'
+$chain=$priorGpo+@(1..5|ForEach-Object {@{role='user';content='Ví dụ'}})
+Assert-Jeb ((Find-JebTopic 'Cấu hình như thế nào?' $chain).title -eq 'Group Policy') 'long context'
+Assert-Jeb ((Find-JebTopic "GPO nào áp dụng? [Tài liệu] DNS DHCP" @()).title -eq 'Group Policy') 'question before file'
+Assert-Jeb ((Find-JebTopic "Giải thích [Tài liệu] giám sát hệ thống bằng Performance Monitor" @()).title -eq 'Windows Server') 'document only'
+Assert-Jeb ((Find-JebTopic 'Tạo user hàng loạt' @()).title -eq 'Active Directory') 'user creation'
+Assert-Jeb ((Find-JebTopic 'chia se thu muc va han ngach' @()).title -eq 'SMB') 'quota'
+Assert-Jeb (!(Find-JebTopic 'Cách kiểm tra?' @())) 'no invented prior topic'
 Assert-Jeb (!(Find-JebTopic 'social media trends' @())) 'no false AD match'
 Assert-Jeb ($mcpAgent.Parent -eq $pnlMcp -and !$mcpResult.Parent -and !$jevKey.Parent -and !$mcpServerName.Parent) 'Agent only'
 $mcpAgent.Text='Antigravity'

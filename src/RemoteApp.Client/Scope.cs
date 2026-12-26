@@ -25,13 +25,17 @@ internal record Scope(string Deny,string Follow,string Refusal,string EnglishRef
         if(prompt.Length is 0 or >8000)return null;
         var q=Normalize(prompt);
         if(Matches(q,Deny))return null;
-        if(Regex.IsMatch(q,Follow)){
-            var prior=history.Where(m=>m.Role=="user").TakeLast(4).Reverse()
-                .Select(m=>Normalize(m.Text)).FirstOrDefault(s=>!Regex.IsMatch(s,Follow));
-            if(prior==null||Matches(prior,Deny))return null;
-            q=prior;
+        foreach(var text in history.Where(m=>m.Role=="user").TakeLast(12).Reverse().Select(m=>Normalize(m.Text)).Prepend(q)){
+            var parts=text.Split("[tai lieu]",2);
+            var ask=parts[0].Trim();
+            if(Matches(ask,Deny))return null;
+            foreach(var section in parts){
+                var topic=Topics.FirstOrDefault(t=>Matches(section.Trim(),t.Match));
+                if(topic!=null)return topic;
+            }
+            if(!Regex.IsMatch(ask,Follow))break;
         }
-        return Topics.FirstOrDefault(t=>Matches(q,t.Match));
+        return null;
     }
     public string Reject(bool english)=>english?EnglishRefusal:Refusal;
 }
